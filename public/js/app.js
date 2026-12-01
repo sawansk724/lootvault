@@ -1,0 +1,191 @@
+import { loadConfig, DEFAULTS } from './config.js';
+import { api } from './api.js';
+import { ui } from './ui.js';
+
+const state = {
+  verified: false,
+  uid: '',
+  name: '',
+  region: 'IND',
+  selectedPack: null,
+  payment: DEFAULTS.defaultPayment,
+  config: null
+};
+
+let refs = {};
+
+async function init() {
+  ui.init();
+
+  // Load live config from backend (with fallback to defaults)
+  state.config = await loadConfig();
+  state.selectedPack = state.config.packs[0];
+  state.payment = state.config.defaultPayment;
+
+  // Initial render
+  ui.renderPacks(state.config.packs, state.selectedPack.id);
+  ui.updateSummary(state);
+
+  // Tab switching
+  const tabTopup = document.getElementById('tabTopup');
+  const tabSupport = document.getElementById('tabSupport');
+  if (tabTopup) tabTopup.addEventListener('click', () => ui.switchTab('topup'));
+  if (tabSupport) tabSupport.addEventListener('click', () => ui.switchTab('support'));
+
+  // Pack selection (event delegation)
+  const packsGrid = document.getElementById('packsGrid');
+  if (packsGrid) {
+    packsGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-pack-id]');
+      if (!card) return;
+      selectPack(Number(card.dataset.packId));
+    });
+    packsGrid.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const card = e.target.closest('[data-pack-id]');
+        if (card) selectPack(Number(card.dataset.packId));
+      }
+    });
+  }
+
+  // Payment selection
+  document.querySelectorAll('.pay-btn').forEach((btn) => {
+    btn.addEventListener('click', () => selectPayment(btn.dataset.payment));
+  });
+
+  // Verify player
+  if (refs.verifyBtn) refs.verifyBtn.addEventListener('click', verifyPlayer);
+  if (refs.resetBtn) refs.resetBtn.addEventListener('click', resetPlayer);
+
+  // Proceed to checkout
+  if (refs.proceedBtn) refs.proceedBtn.addEventListener('click', proceedCheckout);
+
+  // Confirm order
+  if (refs.confirmBtn) refs.confirmBtn.addEventListener('click', confirmOrder);
+
+  // Support ticket
+  if (refs.supportForm) {
+    refs.supportForm.addEventListener('submit', submitSupportTicket);
+  }
+
+  // Modal openers
+  document.querySelectorAll('[data-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => ui.openModal(btn.dataset.modal));
+  });
+
+  // Modal closers
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => ui.closeModal(btn.dataset.close));
+  });
+}
+
+function selectPack(id) {
+  state.selectedPack = state.config.packs.find((p) => p.id === id);
+  ui.renderPacks(state.config.packs, state.selectedPack.id);
+  ui.updateSummary(state);
+}
+
+function selectPayment(method) {
+  state.payment = method;
+  ui.setPaymentSelection(method);
+  ui.updateSummary(state);
+}
+
+async function verifyPlayer() {
+  const uid = (refs.uidInput.value || '').trim();
+  const region = (refs.regionSelect.value || 'IND').trim();
+  ui.showUidError(false);
+  ui.setVerifyBtn(true);
+
+  if (!/^\d{8,12}$/.test(uid)) {
+    ui.showUidError(true, 'Please enter a valid 8 to 12 digit numeric Player UID.');
+    ui.setVerifyBtn(false);
+    return;
+  }
+
+  try {
+    const data = await api.verifyPlayer(uid, region);
+    state.verified = true;
+    state.uid = data.uid;
+    state.name = data.name;
+    state.region = data.region;
+
+    document.getElementById('playerNameDisplay').textContent = data.name;
+    document.getElementById('playerUidDisplay').textContent = data.uid;
+    document.getElementById('playerRegionDisplay').textContent = data.region;
+
+    ui.showPlayerCard(true);
+    ui.updateSummary(state);
+  } catch (err) {
+    ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
+  } finally {
+    ui.setVerifyBtn(false);
+  }
+}
+
+function resetPlayer() {
+  state.verified = false;
+  state.uid = '';
+  state.name = '';
+  ui.showPlayerCard(false);
+  ui.updateSummary(state);
+}
+
+async function proceedCheckout() {
+  if (!state.verified) {
+    alert('Please verify your Player UID in Step 1 first.');
+    if (refs.uidInput) refs.uidInput.focus();
+    return;
+  }
+  ui.setCheckoutAmount(state.selectedPack.price);
+  ui.openModal('checkoutModal');
+}
+
+async function confirmOrder() {
+  const utr = (document.getElementById('utrInput').value || '').trim();
+  if (utr.length < 6) {
+    alert('Please enter a valid UPI Reference / UTR number.');
+    return;
+  }
+
+  try {
+    const order = {
+      uid: state.uid,
+      name: state.name,
+      region: state.region,
+      pack: state.selectedPack.title,
+      price: state.selectedPack.price,
+      payment: state.payment,
+      utr
+    };
+    const result = await api.submitOrder(order);
+    ui.closeModal('checkoutModal');
+    if (refs.utrInput) refs.utrInput.value = '';
+    alert(
+      `Order Received!\nUID: ${state.uid}\nPack: ${state.selectedPack.title}\nUTR: ${utr}\nOrder ID: ${result.order.id}\nDiamonds will be credited shortly.`
+    );
+  } catch (err) {
+    alert(err.data?.error || 'Unable to place order. Please try again.');
+  }
+}
+
+async function submitSupportTicket(e) {
+  e.preventDefault();
+  const ticket = {
+    uid: document.getElementById('supportUid').value.trim(),
+    nickname: document.getElementById('supportNick').value.trim(),
+    type: document.getElementById('supportType').value,
+    contact: document.getElementById('supportContact').value.trim(),
+    description: document.getElementById('supportDesc').value.trim()
+  };
+
+  try {
+    const result = await api.submitSupportTicket(ticket);
+    ui.showTicketResult(true, result.ticketId);
+    e.target.reset();
+  } catch (err) {
+    alert(err.data?.error || 'Unable to submit ticket. Please try again.');
+  }
+}
+
+init();

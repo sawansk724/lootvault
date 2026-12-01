@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LootVault Admin — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body class="min-h-screen flex flex-col">
+
+    <!-- Login Screen (shown when not authenticated) -->
+    <div id="loginScreen" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
+      <div class="login-container w-full max-w-md">
+        <h1 class="login-title">LootVault Admin</h1>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <form id="loginForm" class="space-y-3">
+          <div class="form-group">
+            <label class="form-label">Admin Password</label>
+            <input type="password" id="adminPassword" required placeholder="Enter admin password" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+          </div>
+          <button type="submit" class="w-full btn-sky py-3 rounded-xl font-extrabold text-sm">Sign In</button>
+        </form>
+      </div>
+    </div>
+    <!-- Admin App (shown when authenticated) -->
+    <div id="adminApp" class="hidden admin-container">
+
+      <!-- Header -->
+      <header class="admin-header">
+        <div>
+          <h1 class="admin-title">
+            <span>🛡️</span> LootVault Admin
+          </h1>
+          <p class="text-sm text-[#C8B8A2] mt-1">Store Management Dashboard</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="adminUserBadge" class="bg-[#8FC9E8] text-[#1F150E] px-3 py-1 rounded-full text-xs font-bold">ADMIN</span>
+          <button id="logoutBtn" class="btn-sky px-4 py-2 rounded-xl font-bold text-sm">Sign Out</button>
+        </div>
+      </header>
+
+      <!-- Navigation Tabs -->
+      <nav class="admin-nav">
+        <button class="nav-tab active" data-tab="orders">Payments & Orders</button>
+        <button class="nav-tab" data-tab="packs">Offers & Packs</button>
+        <button class="nav-tab" data-tab="settings">Site Settings</button>
+        <button class="nav-tab" data-tab="logs">Lookup Logs & Tickets</button>
+      </nav>
+      <!-- Tab 1: Payments & Orders -->
+      <section id="tabOrders" class="tab-panel active">
+        <div class="section-title">💰 Orders & UTR Verification</div>
+        <div id="ordersEmpty" class="empty-state hidden">
+          <p>No orders found.</p>
+        </div>
+        <table id="ordersTable">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Player UID</th>
+              <th>Player Name</th>
+              <th>Pack</th>
+              <th>Amount</th>
+              <th>Payment Method</th>
+              <th>UTR Number</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Tab 2: Offers & Packs -->
+      <section id="tabPacks" class="tab-panel">
+        <div class="section-title">📦 Diamond Packs & Offers</div>
+        <div class="grid-2">
+          <div class="admin-card">
+            <div class="section-title" style="margin-bottom:0.75rem;">Promotional Banner</div>
+            <div class="form-group">
+              <label class="form-label">Banner Text</label>
+              <input type="text" id="bannerText" placeholder="e.g. Instant Delivery Active" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="section-title" style="margin-bottom:0.75rem;">Add New Pack</div>
+            <div class="form-group">
+              <label class="form-label">Pack Title</label>
+              <input type="text" id="newPackTitle" placeholder="e.g. 500 Diamonds" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bonus</label>
+              <input type="text" id="newPackBonus" placeholder="+50 Bonus" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Price (₹)</label>
+              <input type="number" id="newPackPrice" placeholder="500" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tag</label>
+              <input type="text" id="newPackTag" placeholder="e.g. POPULAR" />
+            </div>
+            <button id="addPackBtn" class="w-full btn-primary py-2.5 rounded-xl">Add Pack</button>
+          </div>
+        </div>
+
+        <div class="section-title mt-4">Current Packs</div>
+        <div id="packsEmpty" class="empty-state hidden">
+          <p>No packs configured.</p>
+        </div>
+        <table id="packsTable">
+          <thead>
+            <tr>
+              <th>Pack Title</th>
+              <th>Bonus</th>
+              <th>Price</th>
+              <th>Tag</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="packsBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Tab 3: Site Settings -->
+      <section id="tabSettings" class="tab-panel">
+        <div class="section-title">⚙️ Site Settings</div>
+        <div class="grid-2">
+          <div class="admin-card">
+            <div class="form-group">
+              <label class="form-label">UPI ID</label>
+              <input type="text" id="settingUpiId" placeholder="lootvault@upi" />
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="form-group">
+              <label class="form-label">QR Code URL</label>
+              <input type="url" id="settingQrUrl" placeholder="https://example.com/qr.png" />
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="form-group">
+              <label class="form-label">Support Email</label>
+              <input type="email" id="settingSupportEmail" placeholder="support@lootvault.in" />
+            </div>
+          </div>
+        </div>
+        <button id="saveSettingsBtn" class="w-full btn-primary py-3 rounded-xl font-bold">Save Settings</button>
+      </section>
+
+      <!-- Tab 4: Lookup Logs & Support Tickets -->
+      <section id="tabLogs" class="tab-panel">
+        <div class="grid-2">
+          <div>
+            <div class="section-title">🔍 UID Lookup Logs</div>
+            <div id="logsEmpty" class="empty-state hidden">
+              <p>No lookups recorded.</p>
+            </div>
+            <table id="logsTable">
+              <thead>
+                <tr>
+                  <th>UID</th>
+                  <th>Region</th>
+                  <th>Player Name</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="section-title">🎫 Support Tickets</div>
+            <div id="ticketsEmpty" class="empty-state hidden">
+              <p>No tickets found.</p>
+            </div>
+            <table id="ticketsTable">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>UID</th>
+                  <th>Nickname</th>
+                  <th>Issue Type</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ticketsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <script type="module" src="/js/admin.js"></script>
+  </body>
+</html>

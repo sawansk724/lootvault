@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LootVault — Instant Gaming Top-Up & Player Support</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body class="min-h-screen flex flex-col">
+
+    <!-- Top Trust Bar -->
+    <div class="bg-[#2A1B11] text-[#E6D9C6] text-xs py-2 px-4">
+      <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Instant Delivery Active
+          </span>
+          <span class="hidden sm:inline text-[#A69279]">|</span>
+          <span class="hidden sm:inline">256-Bit Encrypted Checkout</span>
+        </div>
+        <div>Support: <a href="mailto:support@lootvault.in" class="underline hover:text-white">support@lootvault.in</a></div>
+      </div>
+    </div>
+
+    <!-- Main Header -->
+    <header class="bg-[#382417] text-[#F5EFE6] border-b border-[#4E3524] sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#8FC9E8] text-[#2A1B11] flex items-center justify-center font-extrabold text-xl shadow">
+            LV
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">LootVault<span class="text-[#8FC9E8]">.in</span></h1>
+            <p class="text-[11px] text-[#C8B8A2] mt-0.5">Digital Gaming Storefront</p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="flex bg-[#2A1B11] p-1 rounded-xl border border-[#4E3524]">
+          <button id="tabTopup" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#8FC9E8] text-[#1F150E] transition">
+            Diamond Top-Up
+          </button>
+          <button id="tabSupport" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#D6C7B2] hover:text-white transition">
+            Account Support
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto w-full px-4 py-8 flex-1">
+
+      <!-- Hero Banner -->
+      <div class="coffee-dark rounded-2xl p-6 sm:p-8 mb-8 relative overflow-hidden shadow-lg border border-[#4E3524]">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-[#4E3524] text-[#8FC9E8] text-xs font-bold mb-3">
+            FAST & SECURE DIGITAL DELIVERY
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight mb-2">
+            Direct Player UID Top-Up & Gaming Assistance
+          </h2>
+          <p class="text-sm text-[#D6C7B2]">
+            Verify your Player UID, choose your bundle, and pay securely via UPI or NetBanking. No account password required.
+          </p>
+        </div>
+        <div class="hidden md:flex absolute right-8 top-1/2 -translate-y-1/2 items-center gap-3 opacity-90">
+          <div class="w-24 h-24 rounded-2xl bg-[#4E3524]/70 border border-[#6B4A34] flex flex-col items-center justify-center">
+            <span class="text-3xl">💎</span>
+            <span class="text-xs font-bold mt-1 text-[#8FC9E8]">INSTANT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: DIAMOND TOP-UP -->
+      <div id="sectionTopup" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left 2 Columns -->
+        <div class="lg:col-span-2 space-y-6">
+
+          <!-- Step 1: UID Lookup -->
+          <div class="coffee-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-[#382417] text-[#F5EFE6] text-xs font-bold flex items-center justify-center">1</span>
+                <h3 class="font-bold text-lg">Verify Player UID</h3>
+              </div>
+              <button data-modal="uidGuideModal" class="text-xs font-semibold text-[#5C3D28] underline hover:text-[#2A1B11]">
+                Where to find UID?
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <select id="regionSelect" class="bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-3 text-sm font-semibold focus:outline-none focus:border-[#382417]">
+                <option value="IND">India (IND)</option>
+                <option value="SG">Singapore (SG)</option>
+                <option value="MENA">MENA</option>
+              </select>
+              <input id="uidInput" type="text" inputmode="numeric" placeholder="Enter Player UID (e.g. 284910472)" class="sm:col-span-2 bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-[#382417]" />
+              <button id="verifyBtn" class="btn-sky rounded-xl px-4 py-3 text-sm font-extrabold shadow-sm">
+                Check ID
+              </button>
+            </div>
+
+            <!-- Verified Player Box -->
+            <div id="playerCard" class="hidden mt-4 p-4 rounded-xl bg-[#E3EFE4] border border-[#B5D3B8] flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-[#382417] text-[#8FC9E8] flex items-center justify-center font-extrabold text-lg">
+                  FF
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span id="playerNameDisplay" class="font-extrabold text-base text-[#1E3A23]">Player_Name</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-700 text-white">VERIFIED</span>
+                  </div>
+                  <p class="text-xs text-[#35593B] mt-0.5">
+                    UID: <span id="playerUidDisplay" class="font-mono font-bold"></span> • Region: <span id="playerRegionDisplay">IND</span>
+                  </p>
+                </div>
+              </div>
+              <button id="resetPlayerBtn" class="text-xs font-bold text-[#382417] underline">Change ID</button>
+            </div>
+            <p id="uidError" class="hidden text-xs font-semibold text-red-700 mt-2"></p>
+          </div>
+
+          <!-- Step 2: Select Pack -->
+          <div class="coffee-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-4">
+              <span class="w-7 h-7 rounded-full bg-[#382417] text-[#F5EFE6] text-xs font-bold flex items-center justify-center">2</span>
+              <h3 class="font-bold text-lg">Select Top-Up Bundle</h3>
+            </div>
+
+            <div id="packsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- Step 3: Payment Method -->
+          <div class="coffee-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-4">
+              <span class="w-7 h-7 rounded-full bg-[#382417] text-[#F5EFE6] text-xs font-bold flex items-center justify-center">3</span>
+              <h3 class="font-bold text-lg">Payment Method</h3>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="paymentMethods">
+              <button type="button" data-payment="UPI QR / GPay / PhonePe" class="pay-btn border-2 border-[#382417] bg-[#FBF8F3] rounded-xl p-3 text-left font-bold text-xs">
+                <div class="text-sm font-extrabold">UPI / QR</div>
+                <div class="text-[11px] text-[#6E5641] mt-0.5">Instant Zero Fee</div>
+              </button>
+              <button type="button" data-payment="Paytm Wallet" class="pay-btn border border-[#D4C4AE] bg-[#FBF8F3] rounded-xl p-3 text-left font-bold text-xs">
+                <div class="text-sm font-extrabold">Paytm</div>
+                <div class="text-[11px] text-[#6E5641] mt-0.5">Wallet & UPI</div>
+              </button>
+              <button type="button" data-payment="Debit / Credit Card" class="pay-btn border border-[#D4C4AE] bg-[#FBF8F3] rounded-xl p-3 text-left font-bold text-xs">
+                <div class="text-sm font-extrabold">Cards</div>
+                <div class="text-[11px] text-[#6E5641] mt-0.5">Visa / RuPay</div>
+              </button>
+              <button type="button" data-payment="NetBanking" class="pay-btn border border-[#D4C4AE] bg-[#FBF8F3] rounded-xl p-3 text-left font-bold text-xs">
+                <div class="text-sm font-extrabold">NetBanking</div>
+                <div class="text-[11px] text-[#6E5641] mt-0.5">All Indian Banks</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Order Summary -->
+        <div class="lg:col-span-1">
+          <div class="coffee-card rounded-2xl p-6 shadow-sm sticky top-24">
+            <h3 class="font-extrabold text-lg border-b border-[#D4C4AE] pb-3 mb-4">Order Summary</h3>
+
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between">
+                <span class="text-[#6E5641]">Player UID</span>
+                <span id="summaryUid" class="font-mono font-bold">Not Verified</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#6E5641]">Player Name</span>
+                <span id="summaryName" class="font-bold">—</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#6E5641]">Selected Pack</span>
+                <span id="summaryPack" class="font-bold">100 Diamonds</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#6E5641]">Payment</span>
+                <span id="summaryPay" class="font-bold">UPI QR / GPay / PhonePe</span>
+              </div>
+            </div>
+
+            <div class="border-t border-[#D4C4AE] mt-4 pt-4 flex justify-between items-center">
+              <span class="font-bold text-base">Total Payable</span>
+              <span id="summaryPrice" class="text-2xl font-extrabold text-[#382417]">₹80</span>
+            </div>
+
+            <button id="proceedBtn" class="w-full btn-sky mt-5 py-3.5 rounded-xl font-extrabold text-sm shadow">
+              Proceed to Pay
+            </button>
+
+            <p class="text-[11px] text-[#6E5641] text-center mt-3">
+              By continuing, you agree to our Terms of Service & Refund Policy.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SECTION 2: ACCOUNT SUPPORT / UNBAN APPEAL -->
+    <div id="sectionSupport" class="hidden max-w-3xl mx-auto">
+      <div class="coffee-card rounded-2xl p-6 sm:p-8 shadow-sm">
+        <h3 class="text-xl font-extrabold mb-1">Account Recovery & Ban Review Desk</h3>
+        <p class="text-sm text-[#6E5641] mb-6">
+          Submit your Player UID and suspension details for guidance and appeal documentation review.
+        </p>
+
+        <form id="supportForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">Player UID *</label>
+              <input id="supportUid" required type="text" placeholder="Enter your 9-10 digit UID" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">In-Game Nickname *</label>
+              <input id="supportNick" required type="text" placeholder="Your exact in-game name" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">Issue Category</label>
+              <select id="supportType" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold">
+                <option>Account Suspension / Ban Appeal</option>
+                <option>Hacked / Compromised Account Recovery</option>
+                <option>Missing Top-Up Diamonds</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Contact Email / WhatsApp *</label>
+              <input id="supportContact" required type="text" placeholder="you@example.com or +91..." class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">Explain Your Issue *</label>
+            <textarea id="supportDesc" required rows="3" placeholder="Mention when the issue occurred and any relevant details..." class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm"></textarea>
+          </div>
+
+          <button type="submit" class="btn-sky px-6 py-3.5 rounded-xl font-extrabold text-sm shadow">
+            Submit Support Ticket
+          </button>
+        </form>
+
+        <div id="ticketResult" class="hidden mt-6 p-4 rounded-xl bg-[#E3EFE4] border border-[#B5D3B8]">
+          <p class="font-extrabold text-sm text-[#1E3A23]">Ticket Registered Successfully!</p>
+          <p class="text-xs text-[#35593B] mt-1">
+            Reference ID: <span id="ticketIdText" class="font-mono font-bold"></span> — Our team will review your case and contact you within 24 hours.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer with Legal Links -->
+    <footer class="bg-[#382417] text-[#C8B8A2] border-t border-[#4E3524] mt-12">
+      <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
+        <div>
+          <span class="font-bold text-[#F5EFE6]">LootVault.in</span> — Independent Digital Gaming Storefront. Not affiliated with or endorsed by Garena.
+        </div>
+        <div class="flex flex-wrap gap-4 font-semibold">
+          <button data-modal="termsModal" class="hover:text-white underline">Terms of Service</button>
+          <button data-modal="privacyModal" class="hover:text-white underline">Privacy Policy</button>
+          <button data-modal="refundModal" class="hover:text-white underline">Refund Policy</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Checkout QR Modal -->
+    <div id="checkoutModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#F5EFE6] border border-[#D4C4AE] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+        <div class="flex justify-between items-center border-b border-[#D4C4AE] pb-3 mb-4">
+          <h4 class="font-extrabold text-lg">Complete Payment</h4>
+          <button data-close="checkoutModal" class="text-sm font-bold px-2 py-1 rounded bg-[#EFE6D8]">✕</button>
+        </div>
+        <div class="text-center space-y-3">
+          <p class="text-xs text-[#6E5641]">Scan QR with any UPI App (GPay, PhonePe, Paytm)</p>
+          <div class="w-44 h-44 mx-auto bg-white p-3 rounded-xl border border-[#D4C4AE] flex items-center justify-center">
+            <div class="text-center">
+              <div class="text-4xl mb-1">📲</div>
+              <div class="text-[11px] font-mono font-bold text-[#382417]">UPI: lootvault@upi</div>
+              <div id="modalAmount" class="text-sm font-extrabold text-emerald-700 mt-1">₹80</div>
+            </div>
+          </div>
+          <input id="utrInput" type="text" placeholder="Enter 12-digit UPI Ref / UTR Number" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-2.5 text-sm font-mono text-center" />
+          <button id="confirmOrderBtn" class="w-full btn-sky py-3 rounded-xl font-extrabold text-sm">
+            Confirm Payment
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UID Guide Modal -->
+    <div id="uidGuideModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#F5EFE6] border border-[#D4C4AE] rounded-2xl max-w-md w-full p-6">
+        <h4 class="font-extrabold text-lg mb-2">How to Find Your Player UID</h4>
+        <ol class="list-decimal list-inside text-sm space-y-2 text-[#4A3222]">
+          <li>Open the game and tap on your <strong>Profile Banner</strong> in the top-left corner of the lobby.</li>
+          <li>Your numeric <strong>UID</strong> is displayed right below your avatar nickname.</li>
+          <li>Tap the copy icon next to your UID and paste it here.</li>
+        </ol>
+        <button data-close="uidGuideModal" class="w-full btn-sky mt-5 py-2.5 rounded-xl font-bold text-sm">Got It</button>
+      </div>
+    </div>
+
+    <!-- Terms Modal -->
+    <div id="termsModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#F5EFE6] border border-[#D4C4AE] rounded-2xl max-w-lg w-full p-6">
+        <h4 class="font-extrabold text-lg mb-2">Terms of Service</h4>
+        <p class="text-xs text-[#4A3222] leading-relaxed">
+          LootVault.in acts as an independent digital top-up and player support platform. Users must verify their Player UID accurately before completing payment. Digital credits delivered to a verified UID cannot be reversed once processed.
+        </p>
+        <button data-close="termsModal" class="w-full btn-sky mt-5 py-2.5 rounded-xl font-bold text-sm">Close</button>
+      </div>
+    </div>
+
+    <!-- Privacy Modal -->
+    <div id="privacyModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#F5EFE6] border border-[#D4C4AE] rounded-2xl max-w-lg w-full p-6">
+        <h4 class="font-extrabold text-lg mb-2">Privacy Policy</h4>
+        <p class="text-xs text-[#4A3222] leading-relaxed">
+          We never ask for your game login password or social credentials. Player UIDs and payment reference numbers are processed solely to fulfill your digital order and provide customer support.
+        </p>
+        <button data-close="privacyModal" class="w-full btn-sky mt-5 py-2.5 rounded-xl font-bold text-sm">Close</button>
+      </div>
+    </div>
+
+    <!-- Refund Modal -->
+    <div id="refundModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#F5EFE6] border border-[#D4C4AE] rounded-2xl max-w-lg w-full p-6">
+        <h4 class="font-extrabold text-lg mb-2">Refund Policy</h4>
+        <p class="text-xs text-[#4A3222] leading-relaxed">
+          If a payment is deducted and diamonds are not credited within 30 minutes, contact support@lootvault.in with your UTR/Transaction ID for a 100% refund within 3–5 business days. Orders fulfilled to an incorrectly entered UID are non-refundable.
+        </p>
+        <button data-close="refundModal" class="w-full btn-sky mt-5 py-2.5 rounded-xl font-bold text-sm">Close</button>
+      </div>
+    </div>
+
+    <script type="module" src="/js/config.js"></script>
+    <script type="module" src="/js/api.js"></script>
+    <script type="module" src="/js/ui.js"></script>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

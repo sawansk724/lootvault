@@ -1,0 +1,88 @@
+/* ========================================
+   LootVault — Custom Design System
+   Coffee Brown #382417 | Warm Cream #F5EFE6 | Sky Blue #8FC9E8
+   ======================================== */
+
+:root {
+  --coffee-brown: #382417;
+  --coffee-dark: #2A1B11;
+  --coffee-border: #4E3524;
+  --warm-cream: #F5EFE6;
+  --cream-panel: #EFE6D8;
+  --cream-border: #DFD2C0;
+  --sky-blue: #8FC9E8;
+  --sky-hover: #77BBE0;
+  --ink: #1F150E;
+  --muted: #6E5641;
+  --soft-text: #D6C7B2;
+  --border-light: #D4C4AE;
+  --bg-light: #FBF8F3;
+  --success-bg: #E3EFE4;
+  --success-border: #B5D3B8;
+  --success-text: #1E3A23;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #F5EFE6;
+  color: #2C1D13;
+}
+
+.coffee-card {
+  background-color: #EFE6D8;
+  border: 1px solid #DFD2C0;
+}
+
+.coffee-dark {
+  background-color: #382417;
+  color: #F5EFE6;
+}
+
+.btn-sky {
+  background-color: #8FC9E8;
+  color: #1F150E;
+  transition: all 0.2s ease;
+}
+
+.btn-sky:hover {
+  background-color: #77BBE0;
+  transform: translateY(-1px);
+}
+
+/* Dynamic UI components styled here so no inline CSS is needed in the HTML */
+.pack-card {
+  border-color: #D4C4AE;
+  background-color: #F7F1E7;
+}
+
+.pack-card:hover {
+  border-color: #8C6D53;
+}
+
+.pack-card--active {
+  border-color: #382417;
+  background-color: #FBF8F3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.pack-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: #382417;
+  color: #8FC9E8;
+}
+
+.pack-divider {
+  border-top-color: #E5D9C7;
+}
+
+.pay-btn {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pay-btn:focus-visible {
+  outline: 2px solid #382417;
+  outline-offset: 2px;
+}
