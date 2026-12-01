@@ -22,14 +22,17 @@ body {
   font-family: 'Plus Jakarta Sans', sans-serif;
   background-color: #F5EFE6;
   color: #2C1D13;
-  min-h-screen: 100vh;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
 .admin-container {
-  max-w-7xl: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding: 1.5rem;
 }
+
+/* ... rest of the file */
 
 .admin-header {
   background-color: #382417;

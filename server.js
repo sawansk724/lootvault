@@ -70,8 +70,8 @@ app.get('/admin', (_req, res) => {
 
 // --- Initialize DB then start ---
 store.init().then(() => {
-  app.listen(PORT, () => {
-    console.log(`LootVault server running on http://localhost:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`LootVault server running on http://0.0.0.0:${PORT}`);
   });
 }).catch((err) => {
   console.error('Failed to initialize storage:', err);

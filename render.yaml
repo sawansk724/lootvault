@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: lootvault
+    env: node
+    plan: free
+    buildCommand: echo "No build step needed - serving static files"
+    startCommand: node server.js
+    envVars:
+      DATABASE_URL: ''
+      SESSION_SECRET: '${{ secrets.SESSION_SECRET }}'
+      ADMIN_PASSWORD: '${{ secrets.ADMIN_PASSWORD }}'
+      UPI_ID: 'lootvault@upi'
+    routes:
+      - /*
+    healthCheckPath: /api/health
+    autoDeploy: false

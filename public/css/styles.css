@@ -22,10 +22,21 @@
   --success-text: #1E3A23;
 }
 
+html {
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%; /* Prevent iOS text size adjustments */
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
   background-color: #F5EFE6;
   color: #2C1D13;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
 .coffee-card {
@@ -85,4 +96,25 @@ body {
 .pay-btn:focus-visible {
   outline: 2px solid #382417;
   outline-offset: 2px;
+}
+
+/* Modal scrolling for iOS Safari - prevent body overflow when modal is open */
+.modal-open {
+  overscroll-behavior: contain;
+}
+
+/* Focus visible states for all focusable elements */
+a:focus-visible, button:focus-visible {
+  outline: 2px solid #382417;
+  outline-offset: 2px;
+}
+
+/* Reduce motion for reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .btn-sky:hover {
+    transform: none;
+  }
+  .pack-card--active {
+    transition: none;
+  }
 }
