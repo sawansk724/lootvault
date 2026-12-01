@@ -17,6 +17,17 @@ let refs = {};
 async function init() {
   ui.init();
 
+  // Cache DOM references
+  refs = {
+    uidInput: document.getElementById('uidInput'),
+    regionSelect: document.getElementById('regionSelect'),
+    verifyBtn: document.getElementById('verifyBtn'),
+    resetBtn: document.getElementById('resetPlayerBtn'),
+    proceedBtn: document.getElementById('proceedBtn'),
+    confirmBtn: document.getElementById('confirmOrderBtn'),
+    supportForm: document.getElementById('supportForm'),
+  };
+
   // Load live config from backend (with fallback to defaults)
   state.config = await loadConfig();
   state.selectedPack = state.config.packs[0];

@@ -58,6 +58,17 @@ export const ui = {
   openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove('hidden');
+    // Add overlay click-to-close if not already present
+    const modal = document.getElementById(id);
+    if (!modal.dataset.overlayBound) {
+      modal.dataset.overlayBound = 'true';
+      const overlay = el.querySelector('.bg-black/60') || el.parentElement?.querySelector('.fixed.inset-0');
+      if (overlay) {
+        overlay.onclick = (e) => {
+          if (e.target === overlay) closeModal(id);
+        };
+      }
+    }
   },
 
   closeModal(id) {
