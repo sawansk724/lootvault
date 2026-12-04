@@ -4,9 +4,6 @@ const { createClient } = require('@supabase/supabase-js');
 
 const STORE_PATH = path.join(__dirname, 'data', 'store.json');
 
-// ---------------------------------------------------------------------------
-// JSON fallback store (local testing / no DB configured)
-// ---------------------------------------------------------------------------
 function readJsonStore() {
   try {
     const data = fs.readFileSync(STORE_PATH, 'utf8');
@@ -46,11 +43,82 @@ class JsonStore {
   }
   async getConfig() {
     const store = readJsonStore();
-    return store.config || null;
+    const c = store.config || {};
+    return {
+      diamondPacks: c.diamondPacks || [
+        { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
+        { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
+        { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' },
+        { id: 4, title: '1060 Diamonds', bonus: '+106 Bonus', price: 800, tag: '' },
+        { id: 5, title: '2180 Diamonds', bonus: '+218 Bonus', price: 1600, tag: '' },
+        { id: 6, title: 'Weekly Membership', bonus: '450 Diamonds Total', price: 159, tag: 'VIP PASS' }
+      ],
+      bgmiPacks: c.bgmiPacks || [
+        { id: 1, title: '60 UC - ₹75', bonus: '', price: 75, tag: 'STARTER' },
+        { id: 2, title: '300 + 25 UC - ₹380', bonus: '', price: 380, tag: 'POPULAR' },
+        { id: 3, title: '600 + 60 UC - ₹750', bonus: '', price: 750, tag: 'BEST VALUE' },
+        { id: 4, title: '1500 + 300 UC - ₹1900', bonus: '', price: 1900, tag: '' },
+        { id: 5, title: '3000 + 850 UC - ₹3800', bonus: '', price: 3800, tag: '' },
+        { id: 6, title: '6000 + 2100 UC - ₹7500', bonus: '', price: 7500, tag: 'BEST VALUE' }
+      ],
+      unbanPacks: c.unbanPacks || [
+        { id: 1, title: 'Standard Ban Appeal & Official Ticket Filing - ₹199', bonus: '', price: 199 },
+        { id: 2, title: 'Priority Review & Account Recovery Assistance - ₹499', bonus: '', price: 499 },
+        { id: 3, title: 'VIP Deep Audit & Garena Support Escalation - ₹999', bonus: '', price: 999 }
+      ],
+      activeOfferBanner: c.activeOfferBanner,
+      upiId: c.upiId,
+      qrCodeUrl: c.qrCodeUrl,
+      supportEmail: c.supportEmail,
+      updatedAt: c.updatedAt
+    };
   }
   async setConfig(config) {
     const store = readJsonStore();
-    store.config = { ...store.config, ...config, updatedAt: new Date().toISOString() };
+    let diamondPacks = config.diamondPacks;
+    let bgmiPacks = config.bgmiPacks;
+    let unbanPacks = config.unbanPacks;
+
+    // Handle backward compatibility: if old diamondPacks array is passed
+    if (Array.isArray(config.diamondPacks) && !config.bgmiPacks) {
+      diamondPacks = config.diamondPacks;
+      bgmiPacks = [];
+      unbanPacks = [];
+    }
+
+    // Ensure we always have valid packs arrays
+    if (!Array.isArray(diamondPacks)) diamondPacks = [
+      { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
+      { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
+      { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' },
+      { id: 4, title: '1060 Diamonds', bonus: '+106 Bonus', price: 800, tag: '' },
+      { id: 5, title: '2180 Diamonds', bonus: '+218 Bonus', price: 1600, tag: '' },
+      { id: 6, title: 'Weekly Membership', bonus: '450 Diamonds Total', price: 159, tag: 'VIP PASS' }
+    ];
+    if (!Array.isArray(bgmiPacks)) bgmiPacks = [
+      { id: 1, title: '60 UC - ₹75', bonus: '', price: 75, tag: 'STARTER' },
+      { id: 2, title: '300 + 25 UC - ₹380', bonus: '', price: 380, tag: 'POPULAR' },
+      { id: 3, title: '600 + 60 UC - ₹750', bonus: '', price: 750, tag: 'BEST VALUE' },
+      { id: 4, title: '1500 + 300 UC - ₹1900', bonus: '', price: 1900, tag: '' },
+      { id: 5, title: '3000 + 850 UC - ₹3800', bonus: '', price: 3800, tag: '' },
+      { id: 6, title: '6000 + 2100 UC - ₹7500', bonus: '', price: 7500, tag: 'BEST VALUE' }
+    ];
+    if (!Array.isArray(unbanPacks)) unbanPacks = [
+      { id: 1, title: 'Standard Ban Appeal & Official Ticket Filing - ₹199', bonus: '', price: 199 },
+      { id: 2, title: 'Priority Review & Account Recovery Assistance - ₹499', bonus: '', price: 499 },
+      { id: 3, title: 'VIP Deep Audit & Garena Support Escalation - ₹999', bonus: '', price: 999 }
+    ];
+
+    store.config = {
+      diamondPacks,
+      bgmiPacks,
+      unbanPacks,
+      activeOfferBanner: config.activeOfferBanner !== undefined ? config.activeOfferBanner : store.config.activeOfferBanner,
+      upiId: config.upiId || store.config.upiId,
+      qrCodeUrl: config.qrCodeUrl || store.config.qrCodeUrl,
+      supportEmail: config.supportEmail || store.config.supportEmail,
+      updatedAt: new Date().toISOString()
+    };
     writeJsonStore(store);
     return store.config;
   }
@@ -139,11 +207,16 @@ class SupabaseStore {
   }
   async setConfig(config) {
     const updates = { updated_at: new Date().toISOString() };
+
+    // Serialize packs into individual arrays for DB compatibility
     if (config.diamondPacks !== undefined) updates.diamond_packs = JSON.stringify(config.diamondPacks);
+    if (config.bgmiPacks !== undefined) updates.bgmi_packs = JSON.stringify(config.bgmiPacks);
+    if (config.unbanPacks !== undefined) updates.unban_packs = JSON.stringify(config.unbanPacks);
     if (config.activeOfferBanner !== undefined) updates.active_offer_banner = config.activeOfferBanner;
     if (config.upiId !== undefined) updates.upi_id = config.upiId;
     if (config.qrCodeUrl !== undefined) updates.qr_code_url = config.qrCodeUrl;
     if (config.supportEmail !== undefined) updates.support_email = config.supportEmail;
+
     const { data, error } = await this.supabase.from('store_config').upsert({ id: 1, ...updates }).select().single();
     if (error) throw error;
     return this.getConfig();

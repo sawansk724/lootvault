@@ -43,8 +43,11 @@
           <button id="tabTopup" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#8FC9E8] text-[#1F150E] transition">
             Diamond Top-Up
           </button>
-          <button id="tabSupport" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#D6C7B2] hover:text-white transition">
-            Account Support
+          <button id="tabBGMI" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#D6C7B2] hover:text-white transition">
+            BGMI UC Store
+          </button>
+          <button id="tabUnban" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#D6C7B2] hover:text-white transition">
+            FF ID Unban Service
           </button>
         </div>
       </div>
@@ -204,6 +207,78 @@
       </div>
     </main>
 
+    <!-- Trust & How It Works Strip -->
+    <div class="bg-[#2A1B11] border-b border-[#4E3524] mb-8">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 py-8">
+        <div>
+          <div class="w-12 h-12 rounded-full bg-[#382417] flex items-center justify-center mb-4">
+            <span class="text-3xl text-[#8FC9E8]">📱</span>
+          </div>
+          <h3 class="text-xl font-bold text-[#F5EFE6] mb-2">Enter Player UID / ID</h3>
+          <p class="text-[#C8B8A2] text-sm">Provide your Free Fire UID or BGMI Character ID to get started.</p>
+        </div>
+        <div>
+          <div class="w-12 h-12 rounded-full bg-[#382417] flex items-center justify-center mb-4">
+            <span class="text-3xl text-[#F52F2F]">💳</span>
+          </div>
+          <h3 class="text-xl font-bold text-[#F5EFE6] mb-2">Pay via UPI / QR</h3>
+          <p class="text-[#C8B8A2] text-sm">Secure UPI QR payment with GPay, PhonePe, or Paytm.</p>
+        </div>
+        <div>
+          <div class="w-12 h-12 rounded-full bg-[#382417] flex items-center justify-center mb-4">
+            <span class="text-3xl text-[#68D391]">⚡</span>
+          </div>
+          <h3 class="text-xl font-bold text-[#F5EFE6] mb-2">Instant Delivery</h3>
+          <p class="text-[#C8B8A2] text-sm">Diamonds and UC credited in 1–5 minutes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick FAQ Accordion -->
+    <div class="bg-[#2A1B11] border-t border-[#4E3524] mt-6">
+      <div class="max-w-6xl mx-auto px-4 py-6">
+        <h3 class="text-lg font-bold text-[#F5EFE6] mb-4">Quick FAQs</h3>
+        <div class="space-y-2">
+          <div class="cursor-pointer hover:text-[#8FC9E8] transition">
+            <div class="flex justify-between items-center py-2 px-0 border-b border-[#4E3524]">
+              <span class="text-[#C8B8A2] text-sm">How long does Free Fire diamond delivery take?</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+            <p class="text-[#6E5641] text-sm hidden">Free Fire diamonds are typically credited within 1–5 minutes after payment verification.</p>
+          </div>
+          <div class="cursor-pointer hover-text-[#F52F2F] transition">
+            <div class="flex justify-between items-center py-2 px-0 border-b border-[#4E3524]">
+              <span class="text-[#C8B8A2] text-sm">How are BGMI UC bundles delivered?</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+            <p class="text-[#6E5641] text-sm hidden">BGMI UC bundles are delivered instantly to your character ID after UTR verification.</p>
+          </div>
+          <div class="cursor-pointer hover-text-[#ED64A1] transition">
+            <div class="flex justify-between items-center py-2 px-0 border-b border-[#4E3524]">
+              <span class="text-[#C8B8A2] text-sm">What if I entered the wrong UID?</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+            <p class="text-[#6E5641] text-sm hidden">If an incorrect UID is entered, contact support@lootvault.in within 30 minutes for a 100% refund.</p>
+          </div>
+          <div class="cursor-pointer hover-text-[#ED64A1] transition">
+            <div class="flex justify-between items-center py-2 px-0 border-b border-[#4E3524]">
+              <span class="text-[#C8B8A2] text-sm">How does the FF ID Unban appeal process work?</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </div>
+            <p class="text-[#6E5641] text-sm hidden">We draft official appeal tickets and escalate to Garena support. Review takes 24–48 hours. No false guarantees.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- SECTION 2: ACCOUNT SUPPORT / UNBAN APPEAL -->
     <div id="sectionSupport" class="hidden max-w-3xl mx-auto">
       <div class="coffee-card rounded-2xl p-6 sm:p-8 shadow-sm">
@@ -259,15 +334,63 @@
     </div>
 
     <!-- Footer with Legal Links -->
-    <footer class="bg-[#382417] text-[#C8B8A2] border-t border-[#4E3524] mt-12">
+    <footer class="bg-[#382417] text-[#C8B8A2] border-t border-[#4E3524] mt-8">
       <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
         <div>
-          <span class="font-bold text-[#F5EFE6]">LootVault.in</span> — Independent Digital Gaming Storefront. Not affiliated with or endorsed by Garena.
+          <span class="font-bold text-[#F5EFE6]">LootVault.in</span> — India's Instant Gaming Top-Up & Account Assistance Store.
+          <div class="text-[10px] mt-1 hidden sm:block">Independent digital storefront. Not affiliated with or endorsed by Garena.</div>
         </div>
-        <div class="flex flex-wrap gap-4 font-semibold">
-          <button data-modal="termsModal" class="hover:text-white underline">Terms of Service</button>
-          <button data-modal="privacyModal" class="hover:text-white underline">Privacy Policy</button>
-          <button data-modal="refundModal" class="hover:text-white underline">Refund Policy</button>
+        <div class="flex flex-wrap gap-4">
+          <button data-modal="termsModal" class="hover:text-white underline">Free Fire Top-Up</button>
+          <button data-modal="termsModal" class="hover:text-white underline">BGMI UC Store</button>
+          <button data-modal="termsModal" class="hover:text-white underline">FF ID Unban Service</button>
+        </div>
+        <div class="flex flex-wrap gap-4">
+          <button data-modal="trackModal" class="hover:text-white underline">Track Order</button>
+          <button data-modal="supportModal" class="hover:text-white underline">Report Issue</button>
+          <button data-modal="faqModal" class="hover:text-white underline">FAQs</button>
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 py-6 border-t border-[#4E3524]">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-6">
+          <div>
+            <h4 class="font-bold text-[#F5EFE6] mb-3 text-sm">LootVault.in</h4>
+            <p class="text-[#6E5641] text-sm">India's instant gaming top-up and account assistance platform. We verify every UID before delivery.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-[#F5EFE6] mb-3 text-sm">Quick Links</h4>
+            <ul class="space-y-2 text-[#6E5641] text-sm">
+              <li><a href="#" class="hover:text-[#8FC9E8] transition">Free Fire Top-Up</a></li>
+              <li><a href="#" class="hover:text-[#F52F2F] hover:text-white transition">BGMI UC Store</a></li>
+              <li><a href="#" class="hover-text-[#ED64A1] hover:text-white transition">FF ID Unban Service</a></li>
+              <li><a href="#" class="hover:text-[#8FC9E8] transition">Track Order</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-bold text-[#F5EFE6] mb-3 text-sm">Help & Support</h4>
+            <ul class="space-y-2 text-[#6E5641] text-sm">
+              <li><a href="#" class="hover:text-white underline">Report an Issue</a></li>
+              <li><a href="#" class="hover:text-white underline">FAQs</a></li>
+              <li><a href="mailto:support@lootvault.in" class="hover:text-white underline">support@lootvault.in</a></li>
+              <li><a href="https://wa.me/918000000000" class="hover-text-white underline">WhatsApp Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-bold text-[#F5EFE6] mb-3 text-sm">Legal & Policies</h4>
+            <ul class="space-y-2 text-[#6E5641] text-sm">
+              <li><a href="#" data-modal="termsModal" class="hover:text-white underline">Terms of Service</a></li>
+              <li><a href="#" data-modal="privacyModal" class="hover-text-white underline">Privacy Policy</a></li>
+              <li><a href="#" data-modal="refundModal" class="hover-text-white underline">Refund & Cancellation</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="pt-6 border-t border-[#4E3524] flex flex-col sm:flex-row justify-between items-center">
+          <p class="text-[#5A4E44] text-xs">2026 LootVault.in — All rights reserved.</p>
+          <div class="flex gap-4 sm:gap-8">
+            <a href="#" data-modal="termsModal" class="hover:text-white text-xs underline">Terms</a>
+            <a href="#" data-modal="privacyModal" class="hover:text-white text-xs underline">Privacy</a>
+            <a href="#" data-modal="refundModal" class="hover:text-white text-xs underline">Refund Policy</a>
+          </div>
         </div>
       </div>
     </footer>

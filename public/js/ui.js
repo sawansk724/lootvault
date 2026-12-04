@@ -77,20 +77,42 @@ export const ui = {
   },
 
   switchTab(tab) {
-    const isTopup = tab === 'topup';
-    const topupSection = document.getElementById('sectionTopup');
-    const supportSection = document.getElementById('sectionSupport');
-    const topupBtn = document.getElementById('tabTopup');
-    const supportBtn = document.getElementById('tabSupport');
+    // Strict tab isolation: hide all sections first
+    const sectionTopup = document.getElementById('sectionTopup');
+    const sectionBGMI = document.getElementById('sectionBGMI');
+    const sectionUnban = document.getElementById('sectionUnban');
 
-    if (topupSection) topupSection.classList.toggle('hidden', !isTopup);
-    if (supportSection) supportSection.classList.toggle('hidden', isTopup);
+    if (sectionTopup) sectionTopup.classList.add('hidden');
+    if (sectionBGMI) sectionBGMI.classList.add('hidden');
+    if (sectionUnban) sectionUnban.classList.add('hidden');
+
+    // Then show only the active section
+    if (tab === 'topup') {
+      if (sectionTopup) sectionTopup.classList.remove('hidden');
+    } else if (tab === 'bgmi') {
+      if (sectionBGMI) sectionBGMI.classList.remove('hidden');
+    } else if (tab === 'unban') {
+      if (sectionUnban) sectionUnban.classList.remove('hidden');
+    }
+
+    // Update nav button states
+    const isTopup = tab === 'topup';
+    const isBGMI = tab === 'bgmi';
+    const isUnban = tab === 'unban';
 
     const active = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#8FC9E8] text-[#1F150E] transition';
     const inactive = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#D6C7B2] hover:text-white transition';
 
-    if (topupBtn) topupBtn.className = isTopup ? active : inactive;
-    if (supportBtn) supportBtn.className = !isTopup ? active : inactive;
+    const tabTopup = document.getElementById('tabTopup');
+    const tabBGMI = document.getElementById('tabBGMI');
+    const tabUnban = document.getElementById('tabUnban');
+
+    if (tabTopup) tabTopup.className = isTopup ? active : inactive;
+    if (tabBGMI) tabBGMI.className = isBGMI ? active : inactive;
+    if (tabUnban) tabUnban.className = isUnban ? active : inactive;
+
+    // Notify app.js to re-render packs for the new tab
+    ui.notifyTabChange(tab);
   },
 
   setPaymentSelection(method) {
@@ -113,5 +135,11 @@ export const ui = {
     const idEl = document.getElementById('ticketIdText');
     if (el) el.classList.toggle('hidden', !show);
     if (idEl && ticketId) idEl.textContent = ticketId;
+  },
+
+  // Notify app.js that the tab has changed so it can re-render packs
+  notifyTabChange(tab) {
+    // Method is called to signal tab change;
+    // pack rendering is handled by app.js selectPack function
   }
 };

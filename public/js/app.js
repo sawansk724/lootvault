@@ -30,20 +30,44 @@ async function init() {
 
   // Load live config from backend (with fallback to defaults)
   state.config = await loadConfig();
-  state.selectedPack = state.config.packs[0];
+
+  // Initialize packs structure: { freefire, bgmi, unban }
+  // Safely access packs - fall back to defaults if structure is wrong
+  if (state.config && state.config.packs) {
+    if (Array.isArray(state.config.packs)) {
+      // Old array format - convert to normalized structure
+      state.config.packs = {
+        freefire: state.config.packs,
+        bgmi: [],
+        unban: []
+      };
+    }
+    // Ensure all three categories exist
+    state.config.packs.freefire = state.config.packs.freefire || DEFAULTS.packs.freefire;
+    state.config.packs.bgmi = state.config.packs.bgmi || DEFAULTS.packs.bgmi;
+    state.config.packs.unban = state.config.packs.unban || DEFAULTS.packs.unban;
+  } else {
+    state.config = { ...DEFAULTS, packs: { freefire: DEFAULTS.packs.freefire, bgmi: DEFAULTS.packs.bgmi, unban: DEFAULTS.packs.unban } };
+  }
+
+  // Select first pack from Free Fire category (default starting mode)
+  state.selectedPack = state.config.packs.freefire[0];
   state.payment = state.config.defaultPayment;
 
-  // Initial render
-  ui.renderPacks(state.config.packs, state.selectedPack.id);
+  // Initial render - render Free Fire packs by default
+  ui.renderPacks(state.config.packs.freefire, state.selectedPack.id);
   ui.updateSummary(state);
 
   // Tab switching
   const tabTopup = document.getElementById('tabTopup');
-  const tabSupport = document.getElementById('tabSupport');
-  if (tabTopup) tabTopup.addEventListener('click', () => ui.switchTab('topup'));
-  if (tabSupport) tabSupport.addEventListener('click', () => ui.switchTab('support'));
+  const tabBGMI = document.getElementById('tabBGMI');
+  const tabUnban = document.getElementById('tabUnban');
 
-  // Pack selection (event delegation)
+  if (tabTopup) tabTopup.addEventListener('click', () => ui.switchTab('topup'));
+  if (tabBGMI) tabBGMI.addEventListener('click', () => ui.switchTab('bgmi'));
+  if (tabUnban) tabUnban.addEventListener('click', () => ui.switchTab('unban'));
+
+  // Pack selection (event delegation) - renders packs for current tab
   const packsGrid = document.getElementById('packsGrid');
   if (packsGrid) {
     packsGrid.addEventListener('click', (e) => {
@@ -81,7 +105,7 @@ async function init() {
 
   // Modal openers
   document.querySelectorAll('[data-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => ui.openModal(btn.dataset.modal));
+    btn.addEventListener('click', () => ui.openModal(btn.dataModal));
   });
 
   // Modal closers
@@ -91,8 +115,22 @@ async function init() {
 }
 
 function selectPack(id) {
-  state.selectedPack = state.config.packs.find((p) => p.id === id);
-  ui.renderPacks(state.config.packs, state.selectedPack.id);
+  // Find the pack in the current tab's category
+  const packs = state.config.packs;
+  state.selectedPack = packs.freefire.find((p) => p.id === id) || 
+                       packs.bgmi.find((p) => p.id === id) || 
+                       packs.unban.find((p) => p.id === id) || 
+                       packs.freefire[0];
+  
+  // Render packs for the current active tab
+  const tab = document.querySelector('.nav-tab.active')?.dataset.tab;
+  if (tab === 'bgmi') {
+    ui.renderPacks(state.config.packs.bgmi, state.selectedPack.id);
+  } else if (tab === 'unban') {
+    ui.renderPacks(state.config.packs.unban, state.selectedPack.id);
+  } else {
+    ui.renderPacks(state.config.packs.freefire, state.selectedPack.id);
+  }
   ui.updateSummary(state);
 }
 
