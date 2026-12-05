@@ -1,6 +1,7 @@
-import { DEFAULTS } from './config.js';
+// DEFAULTS accessible via window.LootConfig.DEFAULTS (set by config.js)
+const DEFAULTS = window.LootConfig.DEFAULTS;
 
-export const ui = {
+window.LootUI = {
   init() {
     this.packsGrid = document.getElementById('packsGrid');
   },

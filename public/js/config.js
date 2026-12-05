@@ -1,4 +1,5 @@
-export const DEFAULTS = {
+const DEFAULTS = {
+  // Moved to window.LootConfig for browser global access
   apiBase: '/api',
   endpoints: {
     lookup: '/api/lookup',
@@ -45,7 +46,7 @@ export const DEFAULTS = {
 };
 
 // Fetch live store config from the backend. Falls back to defaults if the API is unavailable.
-export async function loadConfig() {
+window.loadConfig = async function() {
   try {
     const res = await fetch(DEFAULTS.endpoints.config);
     const data = await res.json();
@@ -73,3 +74,4 @@ export async function loadConfig() {
   }
   return { ...DEFAULTS };
 }
+window.LootConfig = { DEFAULTS };

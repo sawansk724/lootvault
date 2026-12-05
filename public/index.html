@@ -279,7 +279,37 @@
       </div>
     </div>
 
-    <!-- SECTION 2: ACCOUNT SUPPORT / UNBAN APPEAL -->
+    <!-- SECTION 2: BGMI UC STORE -->
+    <div id="sectionBGMI" class="hidden max-w-3xl mx-auto">
+      <div class="coffee-card rounded-2xl p-6 sm:p-8 shadow-sm">
+        <h3 class="text-xl font-extrabold mb-1">BGMI UC Store</h3>
+        <p class="text-sm text-[#6E5641] mb-6">Select your UC bundle and top-up your BGMI character ID.</p>
+
+        <form id="bgmiForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">BGMI Character ID *</label>
+              <input id="bgmiUidInput" required type="text" placeholder="Enter your 9-12 digit Character ID" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Server Region *</label>
+              <select id="bgmiRegionSelect" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold">
+                <option value="IND">India (IND)</option>
+                <option value="SG">Singapore (SG)</option>
+                <option value="KR">Korea (KR)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="coffee-card rounded-2xl p-6 shadow-sm" id="bgmiPacksSection">
+            <div class="section-title">Select UC Bundle</div>
+            <div id="bgmiPacksGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- SECTION 3: ACCOUNT SUPPORT / UNBAN APPEAL -->
     <div id="sectionSupport" class="hidden max-w-3xl mx-auto">
       <div class="coffee-card rounded-2xl p-6 sm:p-8 shadow-sm">
         <h3 class="text-xl font-extrabold mb-1">Account Recovery & Ban Review Desk</h3>

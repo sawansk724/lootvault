@@ -1,4 +1,5 @@
-import { DEFAULTS } from './config.js';
+// DEFAULTS accessible via window.LootConfig.DEFAULTS (set by config.js)
+const DEFAULTS = window.LootConfig.DEFAULTS;
 
 async function request(url, options = {}) {
   const res = await fetch(url, {
@@ -15,7 +16,7 @@ async function request(url, options = {}) {
   return data;
 }
 
-export const api = {
+window.LootAPI = {
   async fetchConfig() {
     return request(DEFAULTS.endpoints.config);
   },

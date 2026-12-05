@@ -64,8 +64,22 @@ store.init().catch(err => {
   console.error('Store init warning:', err);
 });
 
+// --- CRITICAL FIX: Express middleware that awaits store.init() before any /api/* route //
+// This prevents Vercel serverless race conditions where a request hits /api/* before init completes //
+const initPromise = store.init();
+app.use('/api', async (req, res, next) => {
+  try {
+    await initPromise;
+    next();
+  } catch (err) {
+    console.error('Store init middleware error:', err);
+    next(err);
+  }
+});
+
+// Start server only when run directly (not when imported by Vercel)
 if (require.main === module) {
-  store.init().then(() => {
+  initPromise.then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log('\n\n=== LootVault Server ===');
       console.log('Server running on http://0.0.0.0:' + PORT);
