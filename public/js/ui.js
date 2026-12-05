@@ -98,7 +98,9 @@ window.LootUI = {
     } else {
       resEl.classList.add('hidden');
     }
-  },
+  }
+
+  const ui = window.LootUI;,
 
   notifyTabChange(tab) {
     const uidInput = document.getElementById('uidInput');
