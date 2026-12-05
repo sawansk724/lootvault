@@ -1,6 +1,70 @@
 // DEFAULTS accessible via window.LootConfig.DEFAULTS (set by config.js)
 const DEFAULTS = window.LootConfig.DEFAULTS;
 
+function getUcTicketSvg(tier = 2) {
+  const defs = `
+    <defs>
+      <linearGradient id="ucGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde68a"/>
+        <stop offset="45%" stop-color="#d97706"/>
+        <stop offset="100%" stop-color="#92400e"/>
+      </linearGradient>
+      <linearGradient id="ucDark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#451a03"/>
+        <stop offset="100%" stop-color="#1c0a00"/>
+      </linearGradient>
+    </defs>
+  `;
+
+  const singleTicket = (x, y, rot = -18, scale = 1) => `
+    <g transform="translate(${x}, ${y}) rotate(${rot}) scale(${scale})">
+      <rect x="-18" y="-9" width="36" height="18" rx="3" fill="url(#ucDark)" stroke="url(#ucGold)" stroke-width="1.8"/>
+      <rect x="-14" y="-6" width="28" height="12" rx="1.5" fill="none" stroke="#fbbf24" stroke-width="0.7" stroke-dasharray="2,1"/>
+      <text x="0" y="3.5" text-anchor="middle" fill="#fde68a" font-family="Arial, sans-serif" font-weight="900" font-size="9.5" letter-spacing="0.5">UC</text>
+    </g>
+  `;
+
+  if (tier === 1) {
+    return `<svg viewBox="0 0 64 48" class="w-14 h-11 shrink-0 drop-shadow">${defs}${singleTicket(32, 25, -20, 1.15)}</svg>`;
+  }
+  if (tier === 2) {
+    return `<svg viewBox="0 0 64 48" class="w-14 h-11 shrink-0 drop-shadow">${defs}
+      ${singleTicket(28, 28, -22, 1.05)}
+      ${singleTicket(36, 20, -14, 1.05)}
+    </svg>`;
+  }
+  if (tier === 3) {
+    return `<svg viewBox="0 0 64 48" class="w-14 h-11 shrink-0 drop-shadow">${defs}
+      ${singleTicket(25, 31, -20, 1)}
+      ${singleTicket(31, 26, -18, 1)}
+      ${singleTicket(37, 21, -15, 1)}
+      ${singleTicket(42, 29, 12, 0.92)}
+    </svg>`;
+  }
+  if (tier === 4) {
+    return `<svg viewBox="0 0 64 48" class="w-14 h-11 shrink-0 drop-shadow">${defs}
+      ${singleTicket(21, 32, -20, 0.95)}
+      ${singleTicket(23, 27, -20, 0.95)}
+      ${singleTicket(25, 22, -20, 0.95)}
+      ${singleTicket(40, 31, -14, 0.95)}
+      ${singleTicket(42, 26, -14, 0.95)}
+      ${singleTicket(44, 21, -14, 0.95)}
+    </svg>`;
+  }
+  // Tier 5 (Large Vault Stack)
+  return `<svg viewBox="0 0 64 48" class="w-14 h-11 shrink-0 drop-shadow">${defs}
+    ${singleTicket(18, 34, -18, 0.88)}
+    ${singleTicket(19, 29, -18, 0.88)}
+    ${singleTicket(20, 24, -18, 0.88)}
+    ${singleTicket(21, 19, -18, 0.88)}
+    ${singleTicket(34, 33, -15, 0.88)}
+    ${singleTicket(35, 28, -15, 0.88)}
+    ${singleTicket(36, 23, -15, 0.88)}
+    ${singleTicket(47, 34, 10, 0.85)}
+    ${singleTicket(48, 29, 10, 0.85)}
+  </svg>`;
+}
+
 window.LootUI = {
   init() {
     this.packsGrid = document.getElementById('packsGrid');
@@ -13,6 +77,38 @@ window.LootUI = {
     if (!this.packsGrid) return;
 
     const list = Array.isArray(packs) ? packs : [];
+    const isBgmi = list.some((p) => String(p.title || '').toUpperCase().includes('UC'));
+
+    if (isBgmi) {
+      this.packsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+      this.packsGrid.innerHTML = list
+        .map((p, idx) => {
+          const active = p.id === selectedId;
+          const isFullWidth = p.fullWidth || (list.length % 2 === 1 && idx === list.length - 1);
+          const tier = p.tier || (idx === 0 ? 1 : idx <= 2 ? 2 : idx <= 4 ? 3 : idx <= 6 ? 4 : 5);
+          const formattedPrice = Number(p.price || 0).toLocaleString('en-IN');
+          const rateText = p.bonus ? ` (${p.bonus})` : '';
+
+          return `
+            <div class="cursor-pointer rounded-xl p-3.5 transition border-2 flex items-center gap-3.5 ${
+              isFullWidth ? 'sm:col-span-2' : ''
+            } ${active ? 'pack-card--active' : 'pack-card'}" role="button" tabindex="0" data-pack-id="${p.id}">
+              ${getUcTicketSvg(tier)}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-sm sm:text-base truncate">${p.title}</div>
+                  ${p.tag ? `<span class="pack-tag shrink-0">${p.tag}</span>` : ''}
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-[#382417]/80 mt-0.5">₹${formattedPrice}${rateText}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      return;
+    }
+
+    this.packsGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
     this.packsGrid.innerHTML = list
       .map((p) => {
         const active = p.id === selectedId;
@@ -98,9 +194,7 @@ window.LootUI = {
     } else {
       resEl.classList.add('hidden');
     }
-  }
-
-  const ui = window.LootUI;,
+  },
 
   notifyTabChange(tab) {
     const uidInput = document.getElementById('uidInput');
