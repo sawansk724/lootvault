@@ -3,6 +3,7 @@ const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 
 const STORE_PATH = path.join(__dirname, 'data', 'store.json');
+const DATA_DIR = path.join(__dirname, 'data');
 
 function readJsonStore() {
   try {
@@ -13,32 +14,50 @@ function readJsonStore() {
   }
 }
 function writeJsonStore(store) {
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2));
+  try {
+    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2));
+  } catch (err) {
+    console.warn('[Storage] Read-only FS fallback:', err.message);
+  }
 }
 
 class JsonStore {
   async init() {
+    // Ensure data directory exists (may fail on read-only FS like Vercel)
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    } catch (err) {
+      console.warn('[Storage] Read-only FS fallback:', err.message);
+    }
+
+    // Try to write initial data if file doesn't exist; if it fails
+    // (e.g., EROFS on Vercel), keep default state in memory and resolve cleanly
     if (!fs.existsSync(STORE_PATH)) {
-      writeJsonStore({
-        orders: [],
-        supportTickets: [],
-        lookupLogs: [],
-        config: {
-          diamondPacks: [
-            { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
-            { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
-            { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' },
-            { id: 4, title: '1060 Diamonds', bonus: '+106 Bonus', price: 800, tag: '' },
-            { id: 5, title: '2180 Diamonds', bonus: '+218 Bonus', price: 1600, tag: '' },
-            { id: 6, title: 'Weekly Membership', bonus: '450 Diamonds Total', price: 159, tag: 'VIP PASS' }
-          ],
-          activeOfferBanner: 'Instant Delivery Active — Verify UID & Top-Up Now!',
-          upiId: process.env.UPI_ID || 'lootvault@upi',
-          qrCodeUrl: '',
-          supportEmail: process.env.SUPPORT_EMAIL || 'support@lootvault.in',
-          updatedAt: new Date().toISOString()
-        }
-      });
+      try {
+        writeJsonStore({
+          orders: [],
+          supportTickets: [],
+          lookupLogs: [],
+          config: {
+            diamondPacks: [
+              { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
+              { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
+              { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' },
+              { id: 4, title: '1060 Diamonds', bonus: '+106 Bonus', price: 800, tag: '' },
+              { id: 5, title: '2180 Diamonds', bonus: '+218 Bonus', price: 1600, tag: '' },
+              { id: 6, title: 'Weekly Membership', bonus: '450 Diamonds Total', price: 159, tag: 'VIP PASS' }
+            ],
+            activeOfferBanner: 'Instant Delivery Active — Verify UID & Top-Up Now!',
+            upiId: process.env.UPI_ID || 'lootvault@upi',
+            qrCodeUrl: '',
+            supportEmail: process.env.SUPPORT_EMAIL || 'support@lootvault.in',
+            updatedAt: new Date().toISOString()
+          }
+        });
+      } catch (err) {
+        console.warn('[Storage] Read-only FS fallback:', err.message);
+        // Keep default seed state in memory; init resolves cleanly
+      }
     }
   }
   async getConfig() {

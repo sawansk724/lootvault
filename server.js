@@ -59,17 +59,22 @@ app.get('/admin', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-store.init().then(() => {
-  if (require.main === module) {
+// Always run store.init() at top-level so it runs even when imported by Vercel
+store.init().catch(err => {
+  console.error('Store init warning:', err);
+});
+
+if (require.main === module) {
+  store.init().then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log('\n\n=== LootVault Server ===');
       console.log('Server running on http://0.0.0.0:' + PORT);
       console.log('Press Ctrl+C to stop\n\n');
     });
-  }
-}).catch((err) => {
-  console.error('Failed to initialize storage:', err);
-  process.exit(1);
-});
+  }).catch((err) => {
+    console.error('Failed to initialize storage:', err);
+    process.exit(1);
+  });
+}
 
 module.exports = app;
