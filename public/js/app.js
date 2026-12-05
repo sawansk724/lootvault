@@ -1,17 +1,9 @@
 // DEFAULTS accessible via window.LootConfig.DEFAULTS (set by config.js)
 const DEFAULTS = window.LootConfig.DEFAULTS;
+const ui = window.LootUI;
+const api = window.LootAPI;
 
-// LootAPI accessible via window.LootAPI (set by api.js)
 window.state = {
-// state initialization
-<!-- verified: false,
-uid: '' -->,
-name: '',
-region: 'IND',
-selectedPack: null,
-payment: DEFAULTS.defaultPayment,
-config: null
-};
   verified: false,
   uid: '',
   name: '',
@@ -24,7 +16,7 @@ config: null
 let refs = {};
 
 async function init() {
-  window.LootUI.init();
+  ui.init();
 
   // Cache DOM references
   refs = {
@@ -35,58 +27,72 @@ async function init() {
     proceedBtn: document.getElementById('proceedBtn'),
     confirmBtn: document.getElementById('confirmOrderBtn'),
     supportForm: document.getElementById('supportForm'),
+    utrInput: document.getElementById('utrInput')
   };
 
   // Load live config from backend (with fallback to defaults)
-  state.config = await window.loadConfig();
+  window.state.config = await window.loadConfig();
 
   // Initialize packs structure: { freefire, bgmi, unban }
-  // Safely access packs - fall back to defaults if structure is wrong
-  if (state.config && state.config.packs) {
-    if (Array.isArray(state.config.packs)) {
-      // Old array format - convert to normalized structure
-      state.config.packs = {
-        freefire: state.config.packs,
-        bgmi: [],
-        unban: []
+  if (window.state.config && window.state.config.packs) {
+    if (Array.isArray(window.state.config.packs)) {
+      window.state.config.packs = {
+        freefire: window.state.config.packs,
+        bgmi: DEFAULTS.packs.bgmi,
+        unban: DEFAULTS.packs.unban
       };
     }
-    // Ensure all three categories exist
-    state.config.packs.freefire = state.config.packs.freefire || DEFAULTS.packs.freefire;
-    state.config.packs.bgmi = state.config.packs.bgmi || DEFAULTS.packs.bgmi;
-    state.config.packs.unban = state.config.packs.unban || DEFAULTS.packs.unban;
+    window.state.config.packs.freefire = window.state.config.packs.freefire || DEFAULTS.packs.freefire;
+    window.state.config.packs.bgmi = window.state.config.packs.bgmi || DEFAULTS.packs.bgmi;
+    window.state.config.packs.unban = window.state.config.packs.unban || DEFAULTS.packs.unban;
   } else {
-    state.config = { ...DEFAULTS, packs: { freefire: DEFAULTS.packs.freefire, bgmi: DEFAULTS.packs.bgmi, unban: DEFAULTS.packs.unban } };
+    window.state.config = {
+      ...DEFAULTS,
+      packs: {
+        freefire: DEFAULTS.packs.freefire,
+        bgmi: DEFAULTS.packs.bgmi,
+        unban: DEFAULTS.packs.unban
+      }
+    };
   }
 
   // Select first pack from Free Fire category (default starting mode)
-  state.selectedPack = state.config.packs.freefire[0];
-  state.payment = state.config.defaultPayment;
+  window.state.selectedPack = window.state.config.packs.freefire[0];
+  window.state.payment = window.state.config.defaultPayment || DEFAULTS.defaultPayment;
 
   // Initial render - render Free Fire packs by default
-  ui.renderPacks(state.config.packs.freefire, state.selectedPack.id);
-  ui.updateSummary(state);
+  ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack?.id);
+  ui.updateSummary(window.state);
 
   // Tab switching
   const tabTopup = document.getElementById('tabTopup');
   const tabBGMI = document.getElementById('tabBGMI');
   const tabUnban = document.getElementById('tabUnban');
 
-  if (tabTopup) tabTopup.addEventListener('click', () => {
-    window.LootUI.switchTab('topup');
-    window.LootUI.renderPacks(state.config.packs.freefire, state.selectedPack?.id || DEFAULTS.packs.freefire[0]?.id);
-    ui.updateSummary(state);
-  });
-  if (tabBGMI) tabBGMI.addEventListener('click', () => {
-    window.LootUI.switchTab('bgmi');
-    ui.renderPacks(state.config.packs.bgmi, state.selectedPack?.id || DEFAULTS.packs.bgmi[0]?.id);
-    ui.updateSummary(state);
-  });
-  if (tabUnban) tabUnban.addEventListener('click', () => {
-    window.LootUI.switchTab('unban');
-    ui.renderPacks(state.config.packs.unban, state.selectedPack?.id || DEFAULTS.packs.unban[0]?.id);
-    ui.updateSummary(state);
-  });
+  if (tabTopup) {
+    tabTopup.addEventListener('click', () => {
+      ui.switchTab('topup');
+      window.state.selectedPack = window.state.config.packs.freefire[0] || window.state.selectedPack;
+      ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack?.id);
+      ui.updateSummary(window.state);
+    });
+  }
+  if (tabBGMI) {
+    tabBGMI.addEventListener('click', () => {
+      ui.switchTab('bgmi');
+      window.state.selectedPack = window.state.config.packs.bgmi[0] || window.state.selectedPack;
+      ui.renderPacks(window.state.config.packs.bgmi, window.state.selectedPack?.id);
+      ui.updateSummary(window.state);
+    });
+  }
+  if (tabUnban) {
+    tabUnban.addEventListener('click', () => {
+      ui.switchTab('unban');
+      window.state.selectedPack = window.state.config.packs.unban[0] || window.state.selectedPack;
+      ui.renderPacks(window.state.config.packs.unban, window.state.selectedPack?.id);
+      ui.updateSummary(window.state);
+    });
+  }
 
   // Pack selection (event delegation) - renders packs for current tab
   const packsGrid = document.getElementById('packsGrid');
@@ -110,7 +116,7 @@ async function init() {
   });
 
   // Verify player
-  if (refs.verifyBtn) refs.verifyBtn.addEventListener('click', () => window.LootAPI.verifyPlayer(refs.uidInput.value, refs.regionSelect.value));
+  if (refs.verifyBtn) refs.verifyBtn.addEventListener('click', verifyPlayer);
   if (refs.resetBtn) refs.resetBtn.addEventListener('click', resetPlayer);
 
   // Proceed to checkout
@@ -126,7 +132,7 @@ async function init() {
 
   // Modal openers
   document.querySelectorAll('[data-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => ui.openModal(btn.dataModal));
+    btn.addEventListener('click', () => ui.openModal(btn.dataset.modal));
   });
 
   // Modal closers
@@ -136,34 +142,33 @@ async function init() {
 }
 
 function selectPack(id) {
-  // Find the pack in the current tab's category
-  const packs = state.config.packs;
-  state.selectedPack = packs.freefire.find((p) => p.id === id) || 
-                       packs.bgmi.find((p) => p.id === id) || 
-                       packs.unban.find((p) => p.id === id) || 
-                       packs.freefire[0];
-  
-  // Render packs for the current active tab
+  const packs = window.state.config.packs;
+  window.state.selectedPack =
+    packs.freefire.find((p) => p.id === id) ||
+    packs.bgmi.find((p) => p.id === id) ||
+    packs.unban.find((p) => p.id === id) ||
+    packs.freefire[0];
+
   const tab = document.querySelector('.nav-tab.active')?.dataset.tab;
   if (tab === 'bgmi') {
-    ui.renderPacks(state.config.packs.bgmi, state.selectedPack.id);
+    ui.renderPacks(window.state.config.packs.bgmi, window.state.selectedPack.id);
   } else if (tab === 'unban') {
-    ui.renderPacks(state.config.packs.unban, state.selectedPack.id);
+    ui.renderPacks(window.state.config.packs.unban, window.state.selectedPack.id);
   } else {
-    ui.renderPacks(state.config.packs.freefire, state.selectedPack.id);
+    ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack.id);
   }
-  ui.updateSummary(state);
+  ui.updateSummary(window.state);
 }
 
 function selectPayment(method) {
-  state.payment = method;
+  window.state.payment = method;
   ui.setPaymentSelection(method);
-  ui.updateSummary(state);
+  ui.updateSummary(window.state);
 }
 
 async function verifyPlayer() {
-  const uid = (refs.uidInput.value || '').trim();
-  const region = (refs.regionSelect.value || 'IND').trim();
+  const uid = (refs.uidInput?.value || '').trim();
+  const region = (refs.regionSelect?.value || 'IND').trim();
   ui.showUidError(false);
   ui.setVerifyBtn(true);
 
@@ -175,17 +180,20 @@ async function verifyPlayer() {
 
   try {
     const data = await api.verifyPlayer(uid, region);
-    state.verified = true;
-    state.uid = data.uid;
-    state.name = data.name;
-    state.region = data.region;
+    window.state.verified = true;
+    window.state.uid = data.uid;
+    window.state.name = data.name;
+    window.state.region = data.region;
 
-    document.getElementById('playerNameDisplay').textContent = data.name;
-    document.getElementById('playerUidDisplay').textContent = data.uid;
-    document.getElementById('playerRegionDisplay').textContent = data.region;
+    const nameEl = document.getElementById('playerNameDisplay');
+    const uidEl = document.getElementById('playerUidDisplay');
+    const regEl = document.getElementById('playerRegionDisplay');
+    if (nameEl) nameEl.textContent = data.name;
+    if (uidEl) uidEl.textContent = data.uid;
+    if (regEl) regEl.textContent = data.region;
 
     ui.showPlayerCard(true);
-    ui.updateSummary(state);
+    ui.updateSummary(window.state);
   } catch (err) {
     ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
   } finally {
@@ -194,25 +202,25 @@ async function verifyPlayer() {
 }
 
 function resetPlayer() {
-  state.verified = false;
-  state.uid = '';
-  state.name = '';
+  window.state.verified = false;
+  window.state.uid = '';
+  window.state.name = '';
   ui.showPlayerCard(false);
-  ui.updateSummary(state);
+  ui.updateSummary(window.state);
 }
 
 async function proceedCheckout() {
-  if (!state.verified) {
+  if (!window.state.verified) {
     alert('Please verify your Player UID in Step 1 first.');
     if (refs.uidInput) refs.uidInput.focus();
     return;
   }
-  window.LootUI.setCheckoutAmount(state.selectedPack.price);
+  ui.setCheckoutAmount(window.state.selectedPack.price);
   ui.openModal('checkoutModal');
 }
 
 async function confirmOrder() {
-  const utr = (document.getElementById('utrInput').value || '').trim();
+  const utr = (document.getElementById('utrInput')?.value || '').trim();
   if (utr.length < 6) {
     alert('Please enter a valid UPI Reference / UTR number.');
     return;
@@ -220,19 +228,19 @@ async function confirmOrder() {
 
   try {
     const order = {
-      uid: state.uid,
-      name: state.name,
-      region: state.region,
-      pack: state.selectedPack.title,
-      price: state.selectedPack.price,
-      payment: state.payment,
+      uid: window.state.uid,
+      name: window.state.name,
+      region: window.state.region,
+      pack: window.state.selectedPack.title,
+      price: window.state.selectedPack.price,
+      payment: window.state.payment,
       utr
     };
-    const result = await window.LootAPI.submitOrder(order);
+    const result = await api.submitOrder(order);
     ui.closeModal('checkoutModal');
     if (refs.utrInput) refs.utrInput.value = '';
     alert(
-      `Order Received!\nUID: ${state.uid}\nPack: ${state.selectedPack.title}\nUTR: ${utr}\nOrder ID: ${result.order.id}\nDiamonds will be credited shortly.`
+      `Order Received!\nUID: ${window.state.uid}\nPack: ${window.state.selectedPack.title}\nUTR: ${utr}\nOrder ID: ${result.order.id}\nDiamonds will be credited shortly.`
     );
   } catch (err) {
     alert(err.data?.error || 'Unable to place order. Please try again.');
@@ -250,7 +258,7 @@ async function submitSupportTicket(e) {
   };
 
   try {
-    const result = await window.LootAPI.submitSupportTicket(ticket);
+    const result = await api.submitSupportTicket(ticket);
     ui.showTicketResult(true, result.ticketId);
     e.target.reset();
   } catch (err) {
