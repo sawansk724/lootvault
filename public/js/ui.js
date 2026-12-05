@@ -1,6 +1,6 @@
 // DEFAULTS accessible via window.LootConfig.DEFAULTS (set by config.js)
 const DEFAULTS = window.LootConfig.DEFAULTS;
-
+const ui = window.LootUI;
 window.LootUI = {
   init() {
     this.packsGrid = document.getElementById('packsGrid');
