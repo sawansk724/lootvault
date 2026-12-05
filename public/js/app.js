@@ -4,8 +4,8 @@ const DEFAULTS = window.LootConfig.DEFAULTS;
 // LootAPI accessible via window.LootAPI (set by api.js)
 window.state = {
 // state initialization
-verified: false,
-uid: '',
+<!-- verified: false,
+uid: '' -->,
 name: '',
 region: 'IND',
 selectedPack: null,
