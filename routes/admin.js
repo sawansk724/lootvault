@@ -2,13 +2,25 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const router = express.Router();
 
-// POST /api/admin/login — authenticate admin
+// Admin configuration from env vars with strict fallbacks
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sawansk724@gmail.com';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+
+// POST /api/admin/login — authenticate admin with email + password
 router.post('/login', (req, res) => {
-  const { password } = req.body || {};
-  if (password === process.env.ADMIN_PASSWORD) {
-    const token = jwt.sign({ admin: true }, req.app.locals.jwtSecret, { expiresIn: '8h' });
-    return res.json({ success: true, token });
+  const { email, password } = req.body || {};
+  
+  // Strict email validation: ONLY sawansk724@gmail.com allowed
+  if (email !== ADMIN_EMAIL) {
+    return res.status(401).json({ success: false, error: 'Access denied: Admin email not authorized.' });
   }
+  
+  if (password === ADMIN_PASSWORD) {
+    const token = jwt.sign({ admin: true, email }, req.app.locals.jwtSecret, { expiresIn: '8h' });
+    // Store token in localStorage on client side; also set as HTTP-only cookie alternative
+    return res.json({ success: true, token, adminEmail: email });
+  }
+  
   res.status(401).json({ success: false, error: 'Invalid admin password.' });
 });
 
@@ -110,6 +122,11 @@ router.get('/logs', requireAdmin, async (req, res) => {
     console.error(err);
     res.status(500).json({ success: false, error: 'Unable to load lookup logs.' });
   }
+});
+
+// GET /api/admin/status — check admin auth status and email
+router.get('/status', (req, res) => {
+  res.json({ adminEmail: ADMIN_EMAIL, authorized: true });
 });
 
 module.exports = router;

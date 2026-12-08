@@ -15,12 +15,22 @@
     <!-- Login Screen (shown when not authenticated) -->
     <div id="loginScreen" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
       <div class="login-container w-full max-w-md">
-        <h1 class="login-title">LootVault Admin</h1>
+        <h1 class="login-title text-[#d8b979] mb-6 tracking-wider">LootVault Admin</h1>
         <div id="loginError" class="alert alert-error hidden"></div>
         <form id="loginForm" class="space-y-3">
           <div class="form-group">
-            <label class="form-label">Admin Password</label>
-            <input type="password" id="adminPassword" required placeholder="Enter admin password" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+            <label class="form-label text-sm text-[#C8B8A2]">Admin Email</label>
+            <input type="email" id="adminEmail" required
+              value="sawansk724@gmail.com"
+              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]"
+              readonly
+              aria-label="Admin email (locked to sawansk724@gmail.com)" />
+          </div>
+          <div class="form-group">
+            <label class="form-label text-sm text-[#C8B8A2]">Admin PIN</label>
+            <input type="password" id="adminPassword" required
+              placeholder="Enter admin PIN"
+              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]" />
           </div>
           <button type="submit" class="w-full btn-sky py-3 rounded-xl font-extrabold text-sm">Sign In</button>
         </form>
@@ -30,24 +40,31 @@
     <div id="adminApp" class="hidden admin-container">
 
       <!-- Header -->
-      <header class="admin-header">
-        <div>
-          <h1 class="admin-title">
-            <span>🛡️</span> LootVault Admin
-          </h1>
-          <p class="text-sm text-[#C8B8A2] mt-1">Store Management Dashboard</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <span id="adminUserBadge" class="bg-[#8FC9E8] text-[#1F150E] px-3 py-1 rounded-full text-xs font-bold">ADMIN</span>
-          <button id="logoutBtn" class="btn-sky px-4 py-2 rounded-xl font-bold text-sm">Sign Out</button>
+      <header class="admin-header bg-[#181613] border-b border-[#2A1B11]">
+        <div class="container mx-auto px-6 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="admin-title text-[#d8b979] font-extrabold tracking-wider">
+                <span>🛡️</span> LootVault Admin
+              </h1>
+              <p class="text-sm text-[#C8B8A2] mt-1">Store Management Dashboard</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="adminUserBadge" class="bg-[#8FC9E8] text-[#1F150E] px-3 py-1 rounded-full text-xs font-bold">ADMIN</span>
+              <button id="logoutBtn" class="btn-sky px-4 py-2 rounded-xl font-bold text-sm">Sign Out</button>
+            </div>
+          </div>
         </div>
       </header>
 
       <!-- Navigation Tabs -->
-      <nav class="admin-nav">
-        <button class="nav-tab active" data-tab="freefire">Free Fire Diamonds</button>
-        <button class="nav-tab" data-tab="bgmi">BGMI UC Store</button>
+      <nav class="admin-nav bg-[#181613] border-b border-[#2A1B11]">
+        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="bgmi">BGMI UC Store (9-Tier)</button>
+        <button class="nav-tab" data-tab="freefire">Free Fire Diamonds</button>
         <button class="nav-tab" data-tab="unban">FF ID Unban</button>
+        <button class="nav-tab" data-tab="settings">Site Branding & Texts</button>
+        <button class="nav-tab" data-tab="tickets">Support Tickets</button>
       </nav>
       <!-- Tab 1: Payments & Orders -->
       <section id="tabOrders" class="tab-panel active">
