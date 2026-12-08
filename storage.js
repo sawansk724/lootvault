@@ -2,6 +2,19 @@ const fs = require('fs');
 const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 
+// **NEW**: Exact 9-tier BGMI UC Packs - must match public/js/config.js DEFAULT_BGMI_9_PACKS
+const DEFAULT_BGMI_9_PACKS = [
+  { id: 101, title: '12 UC + 1 Bonus UC', price: 15, bonus: '₹1.15/UC', tier: 1 },
+  { id: 102, title: '24 UC + 2 Bonus UC', price: 30, bonus: '₹1.15/UC', tier: 2 },
+  { id: 103, title: '60 UC + 6 Bonus UC', price: 75, bonus: '₹1.14/UC', tier: 2 },
+  { id: 104, title: '300 UC + 60 Bonus UC', price: 380, bonus: '₹1.06/UC', tier: 3 },
+  { id: 105, title: '600 UC + 120 Bonus UC', price: 750, bonus: '₹1.04/UC', tier: 3 },
+  { id: 106, title: '1500 UC + 450 Bonus UC', price: 1900, bonus: '₹0.97/UC', tier: 4 },
+  { id: 107, title: '3000 UC + 1050 Bonus UC', price: 3800, bonus: '₹0.94/UC', tier: 4 },
+  { id: 108, title: '6000 UC + 2400 Bonus UC', price: 7500, bonus: '₹0.89/UC', tier: 5 },
+  { id: 109, title: '13040 UC + 5140 Bonus UC', price: 16300, bonus: '₹0.90/UC', tier: 5, fullWidth: true }
+];
+
 const STORE_PATH = path.join(__dirname, 'data', 'store.json');
 const DATA_DIR = path.join(__dirname, 'data');
 
@@ -63,6 +76,23 @@ class JsonStore {
   async getConfig() {
     const store = readJsonStore();
     const c = store.config || {};
+    
+    // **VALIDATE**: Detect legacy 6-pack data from JSON and replace with 9-tier DEFAULT
+    const legacyTitles = ['60 UC - ₹75', '300 + 25 UC - ₹380', '600 + 60 UC - ₹750', '1500 + 300 UC - ₹1900', '3000 + 850 UC - ₹3800', '6000 + 2100 UC - ₹7500'];
+    const hasLegacyTitles = legacyTitles.some(t => String(c.bgmiPacks?.find(p)?.title || '').includes(t.split(' - ')[0]));
+    const isWrongLength = c.bgmiPacks?.length !== 9;
+    
+    let bgmiPacks;
+    if (hasLegacyTitles || isWrongLength) {
+      console.warn('[Storage] Detected legacy 6-pack data from JSON, replacing with 9-tier DEFAULT_BGMI_9_PACKS');
+      bgmiPacks = DEFAULT_BGMI_9_PACKS;
+      // Sync the 9 packs into the JSON store so Admin Panel also shows/edits the 9 packs
+      store.config.bgmiPacks = DEFAULT_BGMI_9_PACKS;
+      writeJsonStore(store);
+    } else {
+      bgmiPacks = c.bgmiPacks || [];
+    }
+    
     return {
       diamondPacks: c.diamondPacks || [
         { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
@@ -72,14 +102,7 @@ class JsonStore {
         { id: 5, title: '2180 Diamonds', bonus: '+218 Bonus', price: 1600, tag: '' },
         { id: 6, title: 'Weekly Membership', bonus: '450 Diamonds Total', price: 159, tag: 'VIP PASS' }
       ],
-      bgmiPacks: c.bgmiPacks || [
-        { id: 1, title: '60 UC - ₹75', bonus: '', price: 75, tag: 'STARTER' },
-        { id: 2, title: '300 + 25 UC - ₹380', bonus: '', price: 380, tag: 'POPULAR' },
-        { id: 3, title: '600 + 60 UC - ₹750', bonus: '', price: 750, tag: 'BEST VALUE' },
-        { id: 4, title: '1500 + 300 UC - ₹1900', bonus: '', price: 1900, tag: '' },
-        { id: 5, title: '3000 + 850 UC - ₹3800', bonus: '', price: 3800, tag: '' },
-        { id: 6, title: '6000 + 2100 UC - ₹7500', bonus: '', price: 7500, tag: 'BEST VALUE' }
-      ],
+      bgmiPacks: bgmiPacks,
       unbanPacks: c.unbanPacks || [
         { id: 1, title: 'Standard Ban Appeal & Official Ticket Filing - ₹199', bonus: '', price: 199 },
         { id: 2, title: 'Priority Review & Account Recovery Assistance - ₹499', bonus: '', price: 499 },
@@ -215,8 +238,22 @@ class SupabaseStore {
   async getConfig() {
     const { data, error } = await this.supabase.from('store_config').select('*').eq('id', 1).single();
     if (error || !data) return null;
+    
+    // **VALIDATE**: Detect legacy 6-pack data from DB and replace with 9-tier DEFAULT
+    const legacyTitles = ['60 UC - ₹75', '300 + 25 UC - ₹380', '600 + 60 UC - ₹750', '1500 + 300 UC - ₹1900', '3000 + 850 UC - ₹3800', '6000 + 2100 UC - ₹7500'];
+    const hasLegacyTitles = legacyTitles.some(t => String(data.diamond_packs?.find(p)?.title || '').includes(t.split(' - ')[0]));
+    const isWrongLength = data.diamond_packs?.length !== 9;
+    
+    let diamondPacks;
+    if (hasLegacyTitles || isWrongLength) {
+      console.warn('[Supabase] Detected legacy 6-pack data from DB, replacing with 9-tier DEFAULT_BGMI_9_PACKS');
+      diamondPacks = DEFAULT_BGMI_9_PACKS;
+    } else {
+      diamondPacks = data.diamond_packs ? JSON.parse(data.diamond_packs) : [];
+    }
+    
     return {
-      diamondPacks: data.diamond_packs ? JSON.parse(data.diamond_packs) : [],
+      diamondPacks: diamondPacks,
       activeOfferBanner: data.active_offer_banner,
       upiId: data.upi_id,
       qrCodeUrl: data.qr_code_url,
