@@ -1,588 +1,301 @@
-<!DOCTYPE html>
-<!-- Login Screen (shown when not authenticated) -->
-<!-- Admin App (shown when authenticated) -->
-<!-- Main Content Area -->
-<!-- BGMI UC Store Tab -->
-<!-- Free Fire Diamonds Tab -->
-<!-- FF ID Unban Tab -->
-        <section id="tabUnban" class="tab-panel">
-          <div class="section-title text-[#d8b979] mb-4">⚠️ FF ID Unban Service Editor</div>
-          <p class="text-sm text-[#6E5641] mb-4">Edit unban service plans, prices, and descriptions.</p>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div class="admin-card p-4">
-              <div class="section-title" style="margin-bottom:0.5rem;">Add New Unban Plan</div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Plan Title</label>
-                  <input type="text" id="newUnbanTitle" placeholder="e.g. Standard Ban Appeal" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Price (₹)</label>
-                  <input type="number" id="newUnbanPrice" placeholder="199" min="1" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Duration/Type</label>
-                  <input type="text" id="newUnbanType" placeholder="e.g. Standard Appeal" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Description</label>
-                  <input type="text" id="newUnbanDesc" placeholder="e.g. Official ticket filing" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <button id="addUnbanBtn" class="w-full btn-primary py-3 rounded-xl font-bold text-sm uppercase tracking-wider mt-3">
-                Add Unban Plan
-              </button>
-            </div>
-
-            <div class="admin-card p-4 border-t border-[#2A1B11]">
-              <p class="text-xs text-[#6E5641]">Manage unban service pricing and descriptions.</p>
-            </div>
-          </div>
-
-          <div class="section-title text-[#d8b979] mt-6">Current Unban Service Plans</div>
-          <div id="unbanEmpty" class="empty-state hidden">
-            <p>No unban plans configured.</p>
-          </div>
-          <table id="unbanTable">
-            <thead>
-              <tr class="text-[#6E5641] text-xs uppercase border-b border-[#2A1B11]">
-                <th class="p-3">Plan Title</th>
-                <th class="p-3">Price (₹)</th>
-                <th class="p-3">Description</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="unbanBody"></tbody>
-          </table>
-        </section>
-        <section id="tabFreeFire" class="tab-panel">
-          <div class="section-title text-[#d8b979] mb-4">💎 Free Fire Diamonds Editor</div>
-          <p class="text-sm text-[#6E5641] mb-4">Add, edit, and delete Free Fire diamond packs with tag badges.</p>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div class="admin-card p-4">
-              <div class="section-title" style="margin-bottom:0.5rem;">Add New Diamond Pack</div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Pack Title</label>
-                  <input type="text" id="newPackTitle" placeholder="e.g. 500 Diamonds" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Price (₹)</label>
-                  <input type="number" id="newPackPrice" placeholder="500" min="1" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Bonus</label>
-                  <input type="text" id="newPackBonus" placeholder="+50 Bonus" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Tag</label>
-                  <input type="text" id="newPackTag" placeholder="e.g. POPULAR" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <button id="addPackBtn" class="w-full btn-primary py-3 rounded-xl font-bold text-sm uppercase tracking-wider mt-3">
-                Add Pack
-              </button>
-            </div>
-
-            <div class="admin-card p-4 border-t border-[#2A1B11]">
-              <p class="text-xs text-[#6E5641]">Free Fire packs use tag system (STARTER, POPULAR, BEST VALUE).</p>
-            </div>
-          </div>
-
-          <div class="section-title text-[#d8b979] mt-6">Current Free Fire Diamond Packs</div>
-          <div id="packsEmpty" class="empty-state hidden">
-            <p>No packs configured.</p>
-          </div>
-          <table id="packsTable">
-            <thead>
-              <tr class="text-[#6E5641] text-xs uppercase border-b border-[#2A1B11]">
-                <th class="p-3">Pack Title</th>
-                <th class="p-3">Bonus</th>
-                <th class="p-3">Price (₹)</th>
-                <th class="p-3">Tag</th>
-                <th class="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="packsBody"></tbody>
-          </table>
-        </section>
-        <section id="tabBGMI" class="tab-panel">
-          <div class="section-title text-[#d8b979] mb-4">💰 BGMI UC Store (9-Tier Editor)</div>
-          <p class="text-sm text-[#6E5641] mb-4">Edit all 9 BGMI UC packs with live 3D icon preview. <span class="text-[#8FC9E8] font-bold">Reset to 9 Midasbuy Packs</span> to restore default pricing.</p>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <!-- Add New Pack Form -->
-            <div class="admin-card p-4">
-              <div class="section-title" style="margin-bottom:0.5rem;">Add New BGMI UC Pack</div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Pack Title</label>
-                  <input type="text" id="bgmiNewPackTitle" placeholder="e.g. 12 UC + 1 Bonus UC" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Price (₹)</label>
-                  <input type="number" id="bgmiNewPackPrice" placeholder="15" min="1" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Bonus Rate</label>
-                  <input type="text" id="bgmiNewPackBonus" placeholder="₹1.15/UC" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-                <div>
-                  <label class="form-label text-sm text-[#C8B8A2]">Tier</label>
-                  <input type="number" id="bgmiNewPackTier" placeholder="1" min="1" max="5" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]">
-                </div>
-              </div>
-              <div class="mb-3">
-                <label class="form-label text-sm text-[#C8B8A2]">Full Width (spans 2 columns)</label>
-                <input type="checkbox" id="bgmiNewPackFullWidth" class="w-4 h-4 bg-[#8FC9E8] rounded border-[#1F150E] cursor-pointer">
-              </div>
-              <button id="addBgmiPackBtn" class="w-full btn-primary py-3 rounded-xl font-bold text-sm uppercase tracking-wider">
-                Add BGMI Pack
-              </button>
-            </div>
-
-            <!-- Reset to 9 Midasbuy Packs Button -->
-            <div class="admin-card p-4 border-t border-[#2A1B11]">
-              <button id="resetPacksBtn" class="w-full text-left text-sm text-[#8FC9E8] hover:underline font-medium">
-                🎯 Reset to 9 Midasbuy Packs
-              </button>
-              <p class="text-xs text-[#6E5641] mt-1">Restores the exact 9-tier UC pack structure with Midasbuy-style pricing.</p>
-            </div>
-          </div>
-
-          <!-- Current BGMI UC Packs Table -->
-          <div class="section-title text-[#d8b979] mt-6">Current 9 BGMI UC Packs</div>
-          <div id="bgmiPacksEmpty" class="empty-state hidden">
-            <p>No packs configured.</p>
-          </div>
-          <table id="bgmiPacksTable">
-            <thead>
-              <tr class="text-[#6E5641] text-xs uppercase border-b border-[#2A1B11]">
-                <th class="p-3">Pack Title</th>
-                <th class="p-3">Bonus Rate</th>
-                <th class="p-3">Price (₹)</th>
-                <th class="p-3">Tier</th>
-                <th class="p-3">Full Width</th>
-                <th class="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="bgmiPacksBody"></tbody>
-          </table>
-        </section>
-      <main class="admin-main container mx-auto px-6 py-6">
-        <!-- Dashboard Tab -->
-        <section id="tabDashboard" class="tab-panel">
-          <div class="section-title text-[#d8b979] mb-4">📊 Dashboard Overview</div>
-          <div class="grid grid-cols-2 gap-4 mb-6">
-            <div class="admin-card p-4">
-              <div class="text-3xl font-extrabold text-[#d8b979]" id="totalOrders">0</div>
-              <div class="text-sm text-[#6E5641] mt-1">Total Orders</div>
-            </div>
-            <div class="admin-card p-4">
-              <div class="text-3xl font-extrabold text-[#d8b979]" id="totalRevenue">₹0</div>
-              <div class="text-sm text-[#6E5641] mt-1">Total Revenue</div>
-            </div>
-            <div class="admin-card p-4">
-              <div class="text-3xl font-extrabold text-[#d8b979]" id="pendingOrders">0</div>
-              <div class="text-sm text-[#6E5641] mt-1">Pending Orders</div>
-            </div>
-            <div class="admin-card p-4">
-              <div class="text-3xl font-extrabold text-[#d8b979]" id="revenueToday">₹0</div>
-              <div class="text-sm text-[#6E5641] mt-1">Revenue Today</div>
-            </div>
-          </div>
-          <div class="section-title text-[#d8b979] mb-4">Recent Orders</div>
-          <div class="overflow-x-auto">
-            <table class="min-w-full bg-[#181613] rounded-xl overflow-hidden">
-              <thead>
-                <tr class="text-[#6E5641] text-xs uppercase border-b border-[#2A1B11]">
-                  <th class="p-3">Order ID</th>
-                  <th class="p-3">Player UID</th>
-                  <th class="p-3">Pack</th>
-                  <th class="p-3">Amount</th>
-                  <th class="p-3">Status</th>
-                  <th class="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="ordersBody"></tbody>
-            </table>
-          </div>
-        </section>
-    <div id="adminApp" class="admin-container hidden">
-      <!-- Header -->
-      <header class="admin-header bg-[#181613] border-b border-[#2A1B11]">
-        <div class="container mx-auto px-6 py-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="admin-title text-[#d8b979] font-extrabold tracking-wider">
-                <span>🛡️</span> LootVault Admin
-              </h1>
-              <p class="text-sm text-[#C8B8A2] mt-1">Store Management Dashboard</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span id="adminUserBadge" class="bg-[#8FC9E8] text-[#1F150E] px-3 py-1 rounded-full text-xs font-bold">ADMIN</span>
-              <button id="logoutBtn" class="btn-sky px-4 py-2 rounded-xl font-bold text-sm">Sign Out</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <!-- Navigation Tabs -->
-      <nav class="admin-nav bg-[#181613] border-b border-[#2A1B11]">
-        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
-        <button class="nav-tab" data-tab="bgmi">BGMI UC Store (9-Tier)</button>
-        <button class="nav-tab" data-tab="freefire">Free Fire Diamonds</button>
-        <button class="nav-tab" data-tab="unban">FF ID Unban</button>
-        <button class="nav-tab" data-tab="settings">Site Branding & Texts</button>
-        <button class="nav-tab" data-tab="tickets">Support Tickets</button>
-      </nav>
-    <div id="loginScreen" class="hidden fixed inset-0 bg-[#0f0e0c] z-50 flex items-center justify-center">
-      <div class="login-container w-full max-w-md bg-[#181613] rounded-2xl shadow-2xl border border-[#2A1B11]">
-        <h1 class="login-title text-[#d8b979] mb-6 tracking-wider">LootVault Admin</h1>
-        <div id="loginError" class="alert alert-error hidden mb-4 text-[#f87171]">
-          <span class="font-bold">Access Denied.</span> Unauthorized email or incorrect password.
-        </div>
-        <form id="loginForm" class="space-y-4 p-6">
-          <div class="form-group">
-            <label class="form-label text-sm text-[#C8B8A2]">Admin Email</label>
-            <input type="email" id="adminEmail" required
-              value="sawansk724@gmail.com"
-              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]"
-              readonly
-              aria-label="Admin email (locked to sawansk724@gmail.com)" />
-          </div>
-          <div class="form-group">
-            <label class="form-label text-sm text-[#C8B8A2]">Admin PIN</label>
-            <input type="password" id="adminPassword" required
-              placeholder="Enter admin PIN"
-              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]" />
-          </div>
-          <button type="submit" class="w-full btn-sky py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider">
-            Sign In to Admin Panel
-          </button>
-        </form>
-        <p class="text-xs text-[#6E5641] mt-4 text-center">
-          Authorized admin only: <a href="mailto:sawansk724@gmail.com" class="text-[#8FC9E8] hover:underline">sawansk724@gmail.com</a>
-        </p>
-      </div>
-    </div>
+﻿<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:," />
-    <title>LootVault Admin — Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/styles.css" />
-    <link rel="stylesheet" href="/css/admin.css" />
-  </head>
-  <body class="min-h-screen bg-[#0f0e0c] text-white">
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:,">
-    <title>LootVault Admin — Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/styles.css" />
-    <link rel="stylesheet" href="/css/admin.css" />
-  </head>
-  <body class="min-h-screen flex flex-col">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LootVault Control Center — Luxury Admin</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --bg: #0b0a08;
+      --card: #151310;
+      --card-2: #1d1a15;
+      --border: rgba(216, 185, 121, 0.25);
+      --gold: #d8b979;
+      --gold-bright: #f5e2b3;
+      --text: #f4efe6;
+      --muted: #a69c8b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1c1812 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 36px 30px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .brand-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      background: rgba(216, 185, 121, 0.14);
+      color: var(--gold-bright);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; color: var(--gold-bright); }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e0d0b;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--gold); }
+    .btn-gold {
+      background: linear-gradient(135deg, #f3dca2, #c59b47);
+      color: #171209;
+      font-weight: 800;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--gold-bright);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(21, 19, 16, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 24px 18px 60px; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .nav-tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #f3dca2, #c59b47);
+      color: #171209;
+      border-color: transparent;
+      font-weight: 800;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .stat-val { font-size: 24px; font-weight: 800; color: var(--gold-bright); margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid rgba(216,185,121,0.12); }
+    th { color: var(--gold); font-weight: 700; }
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1b1812;
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="loginScreen">
+    <div class="login-box">
+      <span class="brand-badge">Exclusive Owner Access</span>
+      <h1>LootVault Admin</h1>
+      <p class="sub">Restricted strictly to <strong>sawansk724@gmail.com</strong></p>
+      <form id="loginForm">
+        <div class="field">
+          <label>Owner Gmail</label>
+          <input type="email" id="adminEmail" value="sawansk724@gmail.com" readonly required />
+        </div>
+        <div class="field">
+          <label>Admin Password / PIN</label>
+          <input type="password" id="adminPassword" placeholder="Enter your admin password" required />
+        </div>
+        <p id="loginError" class="hidden" style="color:#fca5a5;font-size:12px;margin:0 0 12px;"></p>
+        <button type="submit" class="btn-gold" style="width:100%;">Unlock Control Center</button>
+      </form>
+    </div>
+  </div>
 
-    <!-- Login Screen (shown when not authenticated) -->
-    <div id="loginScreen" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
-      <div class="login-container w-full max-w-md">
-        <h1 class="login-title text-[#d8b979] mb-6 tracking-wider">LootVault Admin</h1>
-        <div id="loginError" class="alert alert-error hidden"></div>
-        <form id="loginForm" class="space-y-3">
-          <div class="form-group">
-            <label class="form-label text-sm text-[#C8B8A2]">Admin Email</label>
-            <input type="email" id="adminEmail" required
-              value="sawansk724@gmail.com"
-              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]"
-              readonly
-              aria-label="Admin email (locked to sawansk724@gmail.com)" />
-          </div>
-          <div class="form-group">
-            <label class="form-label text-sm text-[#C8B8A2]">Admin PIN</label>
-            <input type="password" id="adminPassword" required
-              placeholder="Enter admin PIN"
-              class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold text-[#1F150E] focus:outline-none focus:border-[#8FC9E8]" />
-          </div>
-          <button type="submit" class="w-full btn-sky py-3 rounded-xl font-extrabold text-sm">Sign In</button>
-        </form>
+  <div id="adminApp" class="hidden">
+    <header class="topbar">
+      <div>
+        <strong style="color:var(--gold-bright);font-size:17px;">LootVault Control Center</strong>
+        <span style="color:var(--muted);font-size:12px;margin-left:8px;">sawansk724@gmail.com</span>
       </div>
-    </div>
-    <!-- Admin App (shown when authenticated) -->
-    <div id="adminApp" class="hidden admin-container">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <a href="/" target="_blank" class="btn-outline" style="text-decoration:none;">View Live Store ↗</a>
+        <button id="saveAllTopBtn" class="btn-gold">Save All Changes</button>
+        <button id="logoutBtn" class="btn-danger">Logout</button>
+      </div>
+    </header>
 
-      <!-- Header -->
-      <header class="admin-header bg-[#181613] border-b border-[#2A1B11]">
-        <div class="container mx-auto px-6 py-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="admin-title text-[#d8b979] font-extrabold tracking-wider">
-                <span>🛡️</span> LootVault Admin
-              </h1>
-              <p class="text-sm text-[#C8B8A2] mt-1">Store Management Dashboard</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span id="adminUserBadge" class="bg-[#8FC9E8] text-[#1F150E] px-3 py-1 rounded-full text-xs font-bold">ADMIN</span>
-              <button id="logoutBtn" class="btn-sky px-4 py-2 rounded-xl font-bold text-sm">Sign Out</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <!-- Navigation Tabs -->
-      <nav class="admin-nav bg-[#181613] border-b border-[#2A1B11]">
-        <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
-        <button class="nav-tab" data-tab="bgmi">BGMI UC Store (9-Tier)</button>
+    <main class="container">
+      <div class="nav-tabs" id="adminNavTabs">
+        <button class="nav-tab active" data-tab="orders">Orders & Revenue</button>
+        <button class="nav-tab" data-tab="bgmi">BGMI UC Store (9-Tier & Icons)</button>
         <button class="nav-tab" data-tab="freefire">Free Fire Diamonds</button>
-        <button class="nav-tab" data-tab="unban">FF ID Unban</button>
-        <button class="nav-tab" data-tab="settings">Site Branding & Texts</button>
+        <button class="nav-tab" data-tab="unban">FF ID Unban Service</button>
+        <button class="nav-tab" data-tab="branding">Site Branding, Payment & Texts</button>
         <button class="nav-tab" data-tab="tickets">Support Tickets</button>
-      </nav>
-      <!-- Tab 1: Payments & Orders -->
-      <section id="tabOrders" class="tab-panel active">
-        <div class="section-title">💰 Orders & UTR Verification</div>
-        <div id="ordersEmpty" class="empty-state hidden">
-          <p>No orders found.</p>
+      </div>
+
+      <section id="tab-orders" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Total Orders</div><div class="stat-val" id="statOrders">0</div></div>
+          <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Total Revenue</div><div class="stat-val" id="statRevenue">₹0</div></div>
+          <div class="stat-card"><div style="color:var(--muted);font-size:12px;">Pending Orders</div><div class="stat-val" id="statPending">0</div></div>
         </div>
-        <table id="ordersTable">
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Player UID</th>
-              <th>Player Name</th>
-              <th>Game/Service</th>
-              <th>Pack</th>
-              <th>Amount</th>
-              <th>Payment Method</th>
-              <th>UTR Number</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="ordersBody"></tbody>
-        </table>
+        <div class="card" style="overflow-x:auto;">
+          <h3>Recent Store Orders</h3>
+          <table>
+            <thead><tr><th>Order ID</th><th>Game</th><th>Player UID</th><th>Pack</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
       </section>
 
-      <!-- Tab 1: Free Fire Diamonds -->
-      <section id="tabFreeFire" class="tab-panel active">
-        <div class="section-title">💎 Free Fire Diamonds</div>
-        <div class="grid-2">
-          <div class="admin-card">
-            <div class="section-title" style="margin-bottom:0.75rem;">Promotional Banner</div>
-            <div class="form-group">
-              <label class="form-label">Banner Text</label>
-              <input type="text" id="bannerText" placeholder="e.g. Instant Delivery Active" class="w-full bg-[#FBF8F3] border border-[#D4C4AE] rounded-xl px-4 py-3 text-sm font-semibold" />
+      <section id="tab-bgmi" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;">
+            <div>
+              <h3>BGMI UC Packs & Custom Icons</h3>
+              <p class="sub" style="margin:0;">Edit UC titles, INR prices, rate text, 3D icon tier (1–5), or paste any custom PNG/SVG icon URL.</p>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="resetBgmi9Btn" class="btn-outline">Reset to 9 Midasbuy Packs</button>
+              <button type="button" id="addBgmiPackBtn" class="btn-gold">+ Add UC Pack</button>
             </div>
           </div>
-          <div class="admin-card">
-            <div class="section-title" style="margin-bottom:0.75rem;">Add New Pack</div>
-            <div class="form-group">
-              <label class="form-label">Pack Title</label>
-              <input type="text" id="newPackTitle" placeholder="e.g. 500 Diamonds" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Bonus</label>
-              <input type="text" id="newPackBonus" placeholder="+50 Bonus" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Price (₹)</label>
-              <input type="number" id="newPackPrice" placeholder="500" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Tag</label>
-              <input type="text" id="newPackTag" placeholder="e.g. POPULAR" />
-            </div>
-            <button id="addPackBtn" class="w-full btn-primary py-2.5 rounded-xl">Add Pack</button>
-          </div>
+          <div id="bgmiPacksEditor"></div>
         </div>
-
-        <div class="section-title mt-4">Current Packs</div>
-        <div id="packsEmpty" class="empty-state hidden">
-          <p>No packs configured.</p>
-        </div>
-        <table id="packsTable">
-          <thead>
-            <tr>
-              <th>Pack Title</th>
-              <th>Bonus</th>
-              <th>Price</th>
-              <th>Tag</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="packsBody"></tbody>
-        </table>
       </section>
 
-      <!-- Tab 2: BGMI UC Store -->
-      <section id="tabBGMI" class="tab-panel">
-        <div class="section-title">💰 BGMI UC Store</div>
-        <div class="grid-2">
-          <div class="admin-card">
-            <div class="section-title">UC Bundle Editor</div>
-            <div class="form-group">
-              <label class="form-label">Pack Title</label>
-              <input type="text" id="bgmiNewPackTitle" placeholder="e.g. 12 UC + 1 Bonus UC">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Bonus</label>
-              <input type="text" id="bgmiNewPackBonus" placeholder="₹1.15/UC">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Price (₹)</label>
-              <input type="number" id="bgmiNewPackPrice" placeholder="15">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Tier</label>
-              <input type="number" id="bgmiNewPackTier" placeholder="1" min="1">
-            </div>
-            <button id="addBgmiPackBtn" class="w-full btn-primary py-2.5 rounded-xl">Add BGMI Pack</button>
+      <section id="tab-freefire" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3>Free Fire Diamond Packs</h3>
+            <button type="button" id="addFfPackBtn" class="btn-gold">+ Add Diamond Pack</button>
           </div>
-          <div class="admin-card">
-            <div class="section-title mt-4">Current BGMI UC Packs</div>
-            <div id="bgmiPacksEmpty" class="empty-state hidden">
-              <p>No BGMI packs configured.</p>
-            </div>
-            <table id="bgmiPacksTable">
-              <thead>
-                <tr>
-                  <th>Pack Title</th>
-                  <th>Bonus</th>
-                  <th>Price</th>
-                  <th>Tier</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="bgmiPacksBody"></tbody>
-            </table>
+          <div id="ffPacksEditor"></div>
+        </div>
+      </section>
+
+      <section id="tab-unban" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3>FF ID Unban Service Plans</h3>
+            <button type="button" id="addUnbanPackBtn" class="btn-gold">+ Add Unban Plan</button>
+          </div>
+          <div id="unbanPacksEditor"></div>
+        </div>
+      </section>
+
+      <section id="tab-branding" class="tab-panel hidden">
+        <div class="card">
+          <h3>Payment & UPI Settings</h3>
+          <div class="grid-2">
+            <div class="field"><label>UPI ID</label><input type="text" id="cfgUpiId" placeholder="lootvault@upi" /></div>
+            <div class="field"><label>Merchant Display Name</label><input type="text" id="cfgUpiName" placeholder="LootVault" /></div>
+            <div class="field"><label>QR Code Image URL</label><input type="text" id="cfgQrUrl" placeholder="https://..." /></div>
+            <div class="field"><label>Support Email / WhatsApp</label><input type="text" id="cfgSupportContact" placeholder="support@lootvault.in" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Storefront Branding & Live Headings</h3>
+          <div class="grid-2">
+            <div class="field"><label>Brand Name</label><input type="text" id="cfgBrandName" /></div>
+            <div class="field"><label>Brand Tagline</label><input type="text" id="cfgTagline" /></div>
+            <div class="field"><label>Hero Title</label><input type="text" id="cfgHeroTitle" /></div>
+            <div class="field"><label>Hero Subtitle</label><input type="text" id="cfgHeroSubtitle" /></div>
+            <div class="field"><label>Tab 1 Label</label><input type="text" id="cfgTab1" /></div>
+            <div class="field"><label>Tab 2 Label</label><input type="text" id="cfgTab2" /></div>
+            <div class="field"><label>Tab 3 Label</label><input type="text" id="cfgTab3" /></div>
+            <div class="field"><label>Announcement Banner</label><input type="text" id="cfgBanner" /></div>
           </div>
         </div>
       </section>
 
-      <!-- Tab 3: FF ID Unban -->
-      <section id="tabUnban" class="tab-panel">
-        <div class="section-title">⚠️ FF ID Unban</div>
-        <div class="grid-2">
-          <div class="admin-card">
-            <div class="section-title">Unban Appeal Details</div>
-            <div class="form-group">
-              <label class="form-label">UID</label>
-              <input type="text" id="unbanUid" placeholder="Enter UID">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Linked Account</label>
-              <input type="text" id="unbanLinkedAccount" placeholder="e.g. Google">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Ban Reason</label>
-              <input type="text" id="unbanBanReason" placeholder="e.g. Suspicious activity">
-            </div>
-          </div>
-          <div class="admin-card">
-            <div class="section-title mt-4">Current Unban Appeals</div>
-            <div id="unbanEmpty" class="empty-state hidden">
-              <p>No unban appeals found.</p>
-            </div>
-            <table id="unbanTable">
-              <thead>
-                <tr>
-                  <th>UID</th>
-                  <th>Ban Reason</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="unbanBody"></tbody>
-            </table>
-          </div>
+      <section id="tab-tickets" class="tab-panel hidden">
+        <div class="card" style="overflow-x:auto;">
+          <h3>Customer Support Tickets</h3>
+          <table>
+            <thead><tr><th>Ticket ID</th><th>User / UID</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="ticketsBody"></tbody>
+          </table>
         </div>
       </section>
-        <div class="section-title">⚙️ Site Settings</div>
-        <div class="grid-2">
-          <div class="admin-card">
-            <div class="form-group">
-              <label class="form-label">UPI ID</label>
-              <input type="text" id="settingUpiId" placeholder="lootvault@upi" />
-            </div>
-          </div>
-          <div class="admin-card">
-            <div class="form-group">
-              <label class="form-label">QR Code URL</label>
-              <input type="url" id="settingQrUrl" placeholder="https://example.com/qr.png" />
-            </div>
-          </div>
-          <div class="admin-card">
-            <div class="form-group">
-              <label class="form-label">Support Email</label>
-              <input type="email" id="settingSupportEmail" placeholder="support@lootvault.in" />
-            </div>
-          </div>
-        </div>
-        <button id="saveSettingsBtn" class="w-full btn-primary py-3 rounded-xl font-bold">Save Settings</button>
-      </section>
+    </main>
+  </div>
 
-      <!-- Tab 4: Lookup Logs & Support Tickets -->
-      <section id="tabLogs" class="tab-panel">
-        <div class="grid-2">
-          <div>
-            <div class="section-title">🔍 UID Lookup Logs</div>
-            <div id="logsEmpty" class="empty-state hidden">
-              <p>No lookups recorded.</p>
-            </div>
-            <table id="logsTable">
-              <thead>
-                <tr>
-                  <th>UID</th>
-                  <th>Region</th>
-                  <th>Player Name</th>
-                  <th>Timestamp</th>
-                </tr>
-              </thead>
-              <tbody id="logsBody"></tbody>
-            </table>
-          </div>
-          <div>
-            <div class="section-title">🎫 Support Tickets</div>
-            <div id="ticketsEmpty" class="empty-state hidden">
-              <p>No tickets found.</p>
-            </div>
-            <table id="ticketsTable">
-              <thead>
-                <tr>
-                  <th>Ticket ID</th>
-                  <th>UID</th>
-                  <th>Nickname</th>
-                  <th>Issue Type</th>
-                  <th>Contact</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="ticketsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-    </div>
-
-    <script type="module" src="/js/admin.js"></script>
-  </body>
+  <div id="toast" class="hidden"></div>
+  <script src="/js/admin.js"></script>
+</body>
 </html>

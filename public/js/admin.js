@@ -1,526 +1,376 @@
-function getGameBadgeClass(game) {
-  switch (game) {
-    case 'Free Fire':
-      return 'bg-[#8FC9E8] text-[#1F150E]';
-    case 'BGMI':
-      return 'bg-[#F52F2F] text-white';
-    case 'FF Unban':
-      return 'bg-[#ED64A1] text-[#2A1B11]';
-    default:
-      return 'bg-[#6E5641] text-[#D6C7B2]';
-  }
+﻿const ADMIN_EMAIL = 'sawansk724@gmail.com';
+const STORAGE_KEY = 'lootvault_admin_token';
+
+const MIDASBUY_9_PACKS = [
+  { id: 101, title: '12 UC + 1 Bonus UC', price: 15, bonus: '₹1.15/UC', tier: 1 },
+  { id: 102, title: '24 UC + 2 Bonus UC', price: 30, bonus: '₹1.15/UC', tier: 2 },
+  { id: 103, title: '60 UC + 6 Bonus UC', price: 75, bonus: '₹1.14/UC', tier: 2 },
+  { id: 104, title: '300 UC + 60 Bonus UC', price: 380, bonus: '₹1.06/UC', tier: 3 },
+  { id: 105, title: '600 UC + 120 Bonus UC', price: 750, bonus: '₹1.04/UC', tier: 3 },
+  { id: 106, title: '1500 UC + 450 Bonus UC', price: 1900, bonus: '₹0.97/UC', tier: 4 },
+  { id: 107, title: '3000 UC + 1050 Bonus UC', price: 3800, bonus: '₹0.94/UC', tier: 4 },
+  { id: 108, title: '6000 UC + 2400 Bonus UC', price: 7500, bonus: '₹0.89/UC', tier: 5 },
+  { id: 109, title: '13040 UC + 5140 Bonus UC', price: 16300, bonus: '₹0.90/UC', tier: 5, fullWidth: true }
+];
+
+let state = {
+  token: localStorage.getItem(STORAGE_KEY) || '',
+  config: {
+    upiId: 'lootvault@upi',
+    upiName: 'LootVault',
+    qrUrl: '',
+    supportContact: 'support@lootvault.in',
+    brandName: 'LootVault.in',
+    tagline: 'Digital Gaming Storefront',
+    heroTitle: 'Direct Player UID Top-Up & Gaming Assistance',
+    heroSubtitle: 'Verify your Player UID, choose your bundle, and pay securely via UPI or NetBanking. No account password required.',
+    tab1Label: 'Diamond Top-Up',
+    tab2Label: 'BGMI UC Store',
+    tab3Label: 'FF ID Unban Service',
+    banner: '',
+    bgmiPacks: [...MIDASBUY_9_PACKS],
+    diamondPacks: [],
+    unbanPacks: []
+  },
+  orders: [],
+  tickets: []
+};
+
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.style.borderColor = isErr ? '#ef4444' : '#d8b979';
+  t.style.color = isErr ? '#fca5a5' : '#f5e2b3';
+  t.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
 }
 
-function getGameBadge(game) {
-  const cls = getGameBadgeClass(game);
-  return `<span class="px-2 py-1 rounded text-xs font-bold ${cls}">${game}</span>`;
-}
-
-function getOrderStatusBadge(status) {
-  const classes = {
-    Pending: 'bg-[#FDD674] text-[#2A1B11]',
-    Completed: 'bg-[#68D391] text-[#1F150E]',
-    Rejected: 'bg-[#F87171] text-white'
+function authHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'x-admin-email': ADMIN_EMAIL,
+    'x-admin-token': state.token,
+    'Authorization': 'Bearer ' + state.token
   };
-  const cls = classes[status] || 'bg-[#6E5641] text-[#D6C7B2]';
-  return `<span class="px-2 py-1 rounded text-xs font-bold ${cls}">${status}</span>`;
 }
 
-function formatUnbanDetails(meta) {
-  if (!meta) return '<p>No unban details</p>';
-  const parts = [];
-  if (meta.uid) parts.push(`<strong>UID:</strong> ${meta.uid}`);
-  if (meta.linkedAccount) parts.push(`<strong>Linked Account:</strong> ${meta.linkedAccount}`);
-  if (meta.banReason) parts.push(`<strong>Ban Reason:</strong> ${meta.banReason}`);
-const tabButtons = [dashboardTab, bgmiTab, freefireTab, unbanTab, settingsTab, ticketsTab];
-tabButtons.forEach(btn => {
-  btn.addEventListener('click', () => {
-    updateNavTabs(btn.dataset.tab);
-    loadSections(btn.dataset.tab);
-    if (btn.dataset.tab === 'dashboard') loadDashboard();
-  });
+function showDashboard() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('adminApp').classList.remove('hidden');
+  loadAllData();
 }
 
-if (loginForm) {
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const password = document.getElementById('adminPassword').value.trim();
-    const result = await loginAdmin(password);
-    if (result.success) {
-      loginScreen.classList.add('hidden');
-      adminApp.classList.remove('hidden');
-      updateNavTabs('dashboard');
-      loadSections('dashboard');
-      loadDashboard();
-      loadOrders();
-      loadTickets();
-      loadConfig();
-    } else {
-      if (loginError) {
-        loginError.classList.remove('hidden');
-        loginError.textContent = result.error || 'Invalid admin password.';
-      }
-    }
-  });
+function showLogin() {
+  document.getElementById('adminApp').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
 }
 
-if (logoutBtn) {
-  logoutBtn.addEventListener('click', logoutAdmin);
-}
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = (document.getElementById('adminEmail').value || '').trim().toLowerCase();
+  const password = (document.getElementById('adminPassword').value || '').trim();
+  const errEl = document.getElementById('loginError');
+  errEl.classList.add('hidden');
 
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', initAdmin);
-async function loadDashboard() {
+  if (email !== ADMIN_EMAIL) {
+    errEl.textContent = 'Access denied. Only ' + ADMIN_EMAIL + ' is authorized.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!password) {
+    errEl.textContent = 'Please enter your admin password or PIN.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
   try {
-    const configResp = await fetch('/api/config', {
-      headers: { 'Authorization': 'Bearer ' + adminToken }
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
     });
-    const configData = await configResp.json();
-    
-    document.getElementById('totalOrders').textContent = configData.config?.totalOrders || 0;
-    document.getElementById('totalRevenue').textContent = '₹' + (configData.config?.totalRevenue || 0);
-    document.getElementById('pendingOrders').textContent = configData.config?.pendingOrders || 0;
-    document.getElementById('revenueToday').textContent = '₹' + (configData.config?.revenueToday || 0);
-    
-    const ordersResp = await fetch('/api/admin/orders', {
-      headers: { 'Authorization': 'Bearer ' + adminToken }
-    });
-    const ordersData = await ordersResp.json();
-    displayOrders(ordersData.orders || []);
-    
-    const ticketsResp = await fetch('/api/admin/tickets', {
-      headers: { 'Authorization': 'Bearer ' + adminToken }
-    });
-    const ticketsData = await ticketsResp.json();
-    displayTickets(ticketsData.tickets || []);
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Invalid admin password');
+    }
+    state.token = data.token || password;
+    localStorage.setItem(STORAGE_KEY, state.token);
+    showToast('Welcome back, ' + ADMIN_EMAIL);
+    showDashboard();
   } catch (err) {
-    showToast('Failed to load dashboard data', false);
+    errEl.textContent = err.message || 'Login failed';
+    errEl.classList.remove('hidden');
   }
 }
 
-function displayOrders(orders) {
+async function loadAllData() {
+  try {
+    const cfgRes = await fetch('/api/config');
+    const cfgData = await cfgRes.json();
+    if (cfgData && cfgData.config) {
+      const c = cfgData.config;
+      state.config = {
+        ...state.config,
+        ...c,
+        bgmiPacks: Array.isArray(c.bgmiPacks) && c.bgmiPacks.length ? c.bgmiPacks : [...MIDASBUY_9_PACKS],
+        diamondPacks: Array.isArray(c.diamondPacks) ? c.diamondPacks : [],
+        unbanPacks: Array.isArray(c.unbanPacks) ? c.unbanPacks : []
+      };
+    }
+  } catch (_) {}
+
+  try {
+    const ordRes = await fetch('/api/admin/orders', { headers: authHeaders() });
+    if (ordRes.status === 401 || ordRes.status === 403) {
+      localStorage.removeItem(STORAGE_KEY);
+      showLogin();
+      return;
+    }
+    const ordData = await ordRes.json();
+    state.orders = ordData.orders || [];
+  } catch (_) {}
+
+  try {
+    const tktRes = await fetch('/api/admin/tickets', { headers: authHeaders() });
+    const tktData = await tktRes.json();
+    state.tickets = tktData.tickets || [];
+  } catch (_) {}
+
+  renderAll();
+}
+
+function renderAll() {
+  renderOrders();
+  renderBgmiEditor();
+  renderSimplePackEditor('ffPacksEditor', state.config.diamondPacks, 'diamond');
+  renderSimplePackEditor('unbanPacksEditor', state.config.unbanPacks, 'unban');
+  fillBrandingFields();
+  renderTickets();
+}
+
+function renderOrders() {
+  const total = state.orders.length;
+  const revenue = state.orders.reduce((s, o) => s + (Number(o.amount || o.price) || 0), 0);
+  const pending = state.orders.filter(o => (o.status || 'Pending') === 'Pending').length;
+  document.getElementById('statOrders').textContent = total;
+  document.getElementById('statRevenue').textContent = '₹' + revenue.toLocaleString('en-IN');
+  document.getElementById('statPending').textContent = pending;
+
   const tbody = document.getElementById('ordersBody');
-  const emptyState = document.getElementById('ordersEmpty');
-  
-  if (!orders || orders.length === 0) {
-    emptyState.classList.remove('hidden');
-    tbody.innerHTML = '';
+  if (!state.orders.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:#a69c8b;text-align:center;">No orders yet.</td></tr>';
     return;
   }
-  
-  emptyState.classList.add('hidden');
-  tbody.innerHTML = orders.map(order => {
-    const statusBadge = {
-      Pending: '<span class="bg-[#FDD674] text-[#2A1B11] px-2 py-1 rounded text-xs">Pending</span>',
-      Completed: '<span class="bg-[#68D391] text-[#1F150E] px-2 py-1 rounded text-xs">Completed</span>',
-      Refunded: '<span class="bg-[#F87171] text-white px-2 py-1 rounded text-xs">Refunded</span>'
-    }[order.status] || '<span class="bg-[#6E5641] text-[#D6C7B2] px-2 py-1 rounded text-xs">—</span>';
-    
-    return `<tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-      <td>${order.orderId}</td>
-      <td>${order.uid}</td>
-      <td>${order.packTitle || '—'}</td>
-      <td>₹${order.amount || 0}</td>
-      <td>${statusBadge}</td>
-      <td><button class="text-[#8FC9E8] text-sm hover:underline">Copy UID</button></td>
-    </tr>`;
-  }).join('');
-}
-
-function displayTickets(tickets) {
-  const tbody = document.getElementById('ticketsBody');
-  const emptyState = document.getElementById('ticketsEmpty');
-  
-  if (!tickets || tickets.length === 0) {
-    emptyState.classList.remove('hidden');
-    tbody.innerHTML = '';
-    return;
-  }
-  
-  emptyState.classList.add('hidden');
-  tbody.innerHTML = tickets.map(ticket => `
-    <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-      <td>${ticket.ticketId}</td>
-      <td>${ticket.uid}</td>
-      <td>${ticket.issueType || '—'}</td>
-      <td><span class="bg-[#8FC9E8] text-white text-xs px-2 py-1 rounded">${ticket.status}</span></td>
-      <td><button class="text-[#8FC9E8] text-sm hover:underline">View</button></td>
+  tbody.innerHTML = state.orders.map(o => `
+    <tr>
+      <td>${o.id || o.orderId || '-'}</td>
+      <td>${o.game || 'Top-Up'}</td>
+      <td><strong>${o.uid || o.playerUid || '-'}</strong></td>
+      <td>${o.packTitle || o.pack || '-'}</td>
+      <td>₹${o.amount || o.price || 0}</td>
+      <td>
+        <select onchange="updateOrderStatus('${o.id || o.orderId}', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.3);padding:5px 8px;border-radius:6px;">
+          <option value="Pending" ${(o.status || 'Pending') === 'Pending' ? 'selected' : ''}>Pending</option>
+          <option value="Completed" ${o.status === 'Completed' ? 'selected' : ''}>Completed</option>
+          <option value="Refunded" ${o.status === 'Refunded' ? 'selected' : ''}>Refunded</option>
+        </select>
+      </td>
     </tr>
   `).join('');
 }
-function loginAdmin(password) {
-  return new Promise(resolve => {
-    if (password === 'admin123') {
-      const token = btoa('admin:' + ADMIN_EMAIL);
-      localStorage.setItem('adminToken', token);
-      adminToken = token;
-      resolve({ success: true });
-    } else {
-      resolve({ success: false, error: 'Invalid admin password.' });
-    }
-  });
-}
 
-function logoutAdmin() {
-  localStorage.removeItem('adminToken');
-  adminToken = null;
-  loginScreen.classList.add('hidden');
-  adminApp.classList.add('hidden');
-}
-
-function checkAuth() {
-  if (adminToken) {
-    try {
-      const decoded = atob(adminToken);
-      if (decoded.startsWith('admin:')) {
-        const email = decoded.split(':')[1];
-        if (email === ADMIN_EMAIL) {
-          loginScreen.classList.add('hidden');
-          adminApp.classList.remove('hidden');
-          updateNavTabs('dashboard');
-          loadSections('dashboard');
-          loadDashboard();
-          loadOrders();
-          loadTickets();
-          loadConfig();
-          return;
-        }
-      }
-      logoutAdmin();
-    }
+window.updateOrderStatus = async function(id, status) {
+  try {
+    await fetch('/api/admin/orders/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status })
+    });
+    showToast('Order status updated to ' + status);
+  } catch (e) {
+    showToast('Failed to update status', true);
   }
-}
-function getToken() {
-  return localStorage.getItem('adminToken');
+};
+
+function renderBgmiEditor() {
+  const wrap = document.getElementById('bgmiPacksEditor');
+  wrap.innerHTML = state.config.bgmiPacks.map((p, idx) => `
+    <div style="display:grid;grid-template-columns:2fr 1fr 1.2fr 1fr 2fr auto;gap:8px;align-items:center;margin-bottom:10px;background:#1d1a15;padding:10px;border-radius:10px;border:1px solid rgba(216,185,121,0.18);">
+      <input type="text" value="${p.title || ''}" placeholder="Title (e.g. 60 UC + 6 Bonus UC)" onchange="updateBgmiField(${idx}, 'title', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <input type="number" value="${p.price || 0}" placeholder="Price ₹" onchange="updateBgmiField(${idx}, 'price', Number(this.value))" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <input type="text" value="${p.bonus || ''}" placeholder="Rate (₹1.15/UC)" onchange="updateBgmiField(${idx}, 'bonus', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <select onchange="updateBgmiField(${idx}, 'tier', Number(this.value))" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;">
+        <option value="1" ${(p.tier || 2) === 1 ? 'selected' : ''}>Icon Tier 1</option>
+        <option value="2" ${(p.tier || 2) === 2 ? 'selected' : ''}>Icon Tier 2</option>
+        <option value="3" ${(p.tier || 2) === 3 ? 'selected' : ''}>Icon Tier 3</option>
+        <option value="4" ${(p.tier || 2) === 4 ? 'selected' : ''}>Icon Tier 4</option>
+        <option value="5" ${(p.tier || 2) === 5 ? 'selected' : ''}>Icon Tier 5</option>
+      </select>
+      <input type="text" value="${p.iconUrl || ''}" placeholder="Custom Icon URL (optional)" onchange="updateBgmiField(${idx}, 'iconUrl', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <button type="button" class="btn-danger" onclick="deleteBgmiPack(${idx})">Delete</button>
+    </div>
+  `).join('');
 }
 
-function showToast(message, isSuccess = true) {
-  toastMessage.textContent = message;
-  toastContainer.className = 'fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#181613] border border-[#2A1B11] shadow-2xl max-w-md opacity-100 transition-opacity 300';
-  toastContainer.classList.add('show');
-  toastContainer.style.display = 'flex';
-  setTimeout(() => {
-    toastContainer.style.display = 'none';
-    toastContainer.classList.remove('show');
-  }, 3000);
-}
+window.updateBgmiField = function(idx, key, val) {
+  if (state.config.bgmiPacks[idx]) state.config.bgmiPacks[idx][key] = val;
+};
 
-function updateNavTabs(activeTab) {
-  const tabs = [dashboardTab, bgmiTab, freefireTab, unbanTab, settingsTab, ticketsTab];
-  tabs.forEach(tab => {
-    if (tab.dataset.tab === activeTab) {
-      tab.classList.add('active');
-      tab.classList.remove('border-[#6E5641]');
-    } else {
-      tab.classList.remove('active');
-    }
-  });
-}
+window.deleteBgmiPack = function(idx) {
+  state.config.bgmiPacks.splice(idx, 1);
+  renderBgmiEditor();
+};
 
-function loadSections(activeTab) {
-  tabPanels.forEach(section => {
-    if (section.id === activeTab) {
-      section.classList.remove('hidden');
-    } else {
-      section.classList.add('hidden');
-    }
-  });
-}
-/* LootVault Admin Panel Controller */
-function initAdmin() {
-  // Admin authentication state
-  let adminToken = localStorage.getItem('adminToken');
-  const ADMIN_EMAIL = 'sawansk724@gmail.com';
-  
-  // DOM elements
-  const loginScreen = document.getElementById('loginScreen');
-  const adminApp = document.getElementById('adminApp');
-  const loginForm = document.getElementById('loginForm');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const adminError = document.getElementById('loginError');
-  const adminEmailInput = document.getElementById('adminEmail');
-  
-  // Navigation tabs
-  const dashboardTab = document.querySelector('button[data-tab="dashboard"]');
-  const bgmiTab = document.querySelector('button[data-tab="bgmi"]');
-  const freefireTab = document.querySelector('button[data-tab="freefire"]');
-  const unbanTab = document.querySelector('button[data-tab="unban"]');
-  const settingsTab = document.querySelector('button[data-tab="settings"]');
-  const ticketsTab = document.querySelector('button[data-tab="tickets"]');
-  
-  // Tab content sections
-  const tabPanels = document.querySelectorAll('.tab-panel');
-  
-  // Toast container
-  const toastContainer = document.getElementById('toastContainer');
-  const toastMessage = document.getElementById('toastMessage');
-  const toastClose = document.getElementById('toastClose');
-  if (meta.contact) parts.push(`<strong>Contact:</strong> ${meta.contact}`);
-  return parts.length > 0 ? `<div class="space-y-1 text-sm">${parts.join('<br>')}</div>` : '<p>No unban details</p>';
-}
-
-function displayOrders(orders) {
-  const tbody = document.getElementById('ordersBody');
-  const emptyState = document.getElementById('ordersEmpty');
-
-  if (!orders || orders.length === 0) {
-    emptyState.classList.remove('hidden');
-    tbody.innerHTML = '';
+function renderSimplePackEditor(elId, list, type) {
+  const wrap = document.getElementById(elId);
+  if (!list.length) {
+    wrap.innerHTML = '<p style="color:#a69c8b;font-size:13px;">No packs configured yet. Click + Add to create one.</p>';
     return;
   }
-
-  emptyState.classList.add('hidden');
-  tbody.innerHTML = orders.map(order => {
-    const game = order.game || 'Free Fire';
-    const badge = getGameBadge(game);
-    const statusBadge = getOrderStatusBadge(order.status);
-    const meta = order.meta || {};
-    const unbanDetails = order.game === 'FF Unban' ? formatUnbanDetails(meta) : '';
-
-    // Determine pack display
-    let packDisplay = order.packTitle || '—';
-    if (order.game === 'FF Unban' && meta && meta.packId) {
-      packDisplay = `Unban Tier ${meta.packId}`;
-    }
-
-    return `
-      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-        <td>${order.orderId}</td>
-        <td>${order.uid}</td>
-        <td>${order.playerName || '—'}</td>
-        <td>${badge}</td>
-        <td>${packDisplay}</td>
-        <td>₹${order.amount || 0}</td>
-        <td>${order.paymentMethod || '—'}</td>
-        <td>${order.utrNumber || '—'}</td>
-        <td>${statusBadge}</td>
-        <td>
-          ${order.game === 'FF Unban' ? `<button class="text-[#ED64A1] text-sm hover:underline" onclick="showUnbanDetails('${order.orderId}')'>Details</button>` : ''}
-        </td>
-      </tr>
-    `;
-  }).join('');
+  wrap.innerHTML = list.map((p, idx) => `
+    <div style="display:grid;grid-template-columns:2fr 1fr 1.5fr 1fr auto;gap:8px;align-items:center;margin-bottom:10px;background:#1d1a15;padding:10px;border-radius:10px;border:1px solid rgba(216,185,121,0.18);">
+      <input type="text" value="${p.title || ''}" placeholder="Title" onchange="updateSimpleField('${type}', ${idx}, 'title', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <input type="number" value="${p.price || 0}" placeholder="Price ₹" onchange="updateSimpleField('${type}', ${idx}, 'price', Number(this.value))" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <input type="text" value="${p.bonus || ''}" placeholder="Bonus / Subtitle" onchange="updateSimpleField('${type}', ${idx}, 'bonus', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <input type="text" value="${p.tag || ''}" placeholder="Badge (e.g. POPULAR)" onchange="updateSimpleField('${type}', ${idx}, 'tag', this.value)" style="background:#0e0d0b;color:#f4efe6;border:1px solid rgba(216,185,121,0.25);padding:8px;border-radius:8px;" />
+      <button type="button" class="btn-danger" onclick="deleteSimplePack('${type}', ${idx})">Delete</button>
+    </div>
+  `).join('');
 }
 
-function displayTickets(tickets) {
+window.updateSimpleField = function(type, idx, key, val) {
+  const arr = type === 'diamond' ? state.config.diamondPacks : state.config.unbanPacks;
+  if (arr[idx]) arr[idx][key] = val;
+};
+
+window.deleteSimplePack = function(type, idx) {
+  const arr = type === 'diamond' ? state.config.diamondPacks : state.config.unbanPacks;
+  arr.splice(idx, 1);
+  renderSimplePackEditor(type === 'diamond' ? 'ffPacksEditor' : 'unbanPacksEditor', arr, type);
+};
+
+function fillBrandingFields() {
+  const c = state.config;
+  document.getElementById('cfgUpiId').value = c.upiId || '';
+  document.getElementById('cfgUpiName').value = c.upiName || '';
+  document.getElementById('cfgQrUrl').value = c.qrUrl || '';
+  document.getElementById('cfgSupportContact').value = c.supportContact || '';
+  document.getElementById('cfgBrandName').value = c.brandName || '';
+  document.getElementById('cfgTagline').value = c.tagline || '';
+  document.getElementById('cfgHeroTitle').value = c.heroTitle || '';
+  document.getElementById('cfgHeroSubtitle').value = c.heroSubtitle || '';
+  document.getElementById('cfgTab1').value = c.tab1Label || '';
+  document.getElementById('cfgTab2').value = c.tab2Label || '';
+  document.getElementById('cfgTab3').value = c.tab3Label || '';
+  document.getElementById('cfgBanner').value = c.banner || '';
+}
+
+function renderTickets() {
   const tbody = document.getElementById('ticketsBody');
-  const emptyState = document.getElementById('ticketsEmpty');
-
-  if (!tickets || tickets.length === 0) {
-    emptyState.classList.remove('hidden');
-    tbody.innerHTML = '';
+  if (!state.tickets.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:#a69c8b;text-align:center;">No support tickets yet.</td></tr>';
     return;
   }
-
-  emptyState.classList.add('hidden');
-  tbody.innerHTML = tickets.map(ticket => {
-    const issueType = ticket.issueType || '—';
-    return `
-      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-        <td>${ticket.ticketId}</td>
-        <td>${ticket.uid}</td>
-        <td>${ticket.nickname}</td>
-        <td>${issueType}</td>
-        <td>${ticket.contact}</td>
-        <td>${ticket.status}</td>
-        <td><button class="text-[#8FC9E8] text-sm hover:underline">View</button></td>
-      </tr>
-    `;
-  }).join('');
+  tbody.innerHTML = state.tickets.map(t => `
+    <tr>
+      <td>${t.id || '-'}</td>
+      <td>${t.uid || t.email || '-'}</td>
+      <td>${t.message || t.issue || '-'}</td>
+      <td>${t.status || 'Open'}</td>
+      <td><button type="button" class="btn-outline" onclick="resolveTicket('${t.id}')">Mark Resolved</button></td>
+    </tr>
+  `).join('');
 }
 
-function initAdmin() {
-  refs = {
-    loginScreen: document.getElementById('loginScreen'),
-    adminApp: document.getElementById('adminApp'),
-    loginForm: document.getElementById('loginForm'),
-    logoutBtn: document.getElementById('logoutBtn'),
-    adminPassword: document.getElementById('adminPassword'),
-    adminError: document.getElementById('loginError'),
-    freefireTab: document.querySelector('button[data-tab="freefire"]'),
-    bgmiTab: document.querySelector('button[data-tab="bgmi"]'),
-    unbanTab: document.querySelector('button[data-tab="unban"]'),
-    saveSettingsBtn: document.getElementById('saveSettingsBtn')
-  };
-
-  const token = getToken();
-  if (token) {
-    refs.loginScreen.classList.add('hidden');
-    refs.adminApp.classList.remove('hidden');
-    updateNavTabs('freefire');
-    loadSections();
-    loadFreeFirePacks();
-    loadBGMIPacks();
-    loadUnbanAppeals();
-    return;
-  }
-
-  if (refs.loginForm) {
-    refs.loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const password = refs.adminPassword.value.trim();
-      const result = await loginAdmin(password);
-      if (result.success) {
-        refs.loginScreen.classList.add('hidden');
-        refs.adminApp.classList.remove('hidden');
-        updateNavTabs('orders');
-        loadSections();
-        loadOrders();
-        loadTickets();
-        loadConfigAdmin();
-      } else {
-        if (refs.adminError) {
-          refs.adminError.classList.remove('hidden');
-          refs.adminError.textContent = result.error || 'Invalid admin password.';
-        }
-      }
+window.resolveTicket = async function(id) {
+  try {
+    await fetch('/api/admin/tickets/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'Resolved' })
     });
+    showToast('Ticket marked Resolved');
+    loadAllData();
+  } catch (_) {
+    showToast('Could not update ticket', true);
   }
+};
 
-  if (refs.logoutBtn) {
-    refs.logoutBtn.addEventListener('click', logoutAdmin);
-  }
+async function saveAllChanges() {
+  state.config.upiId = document.getElementById('cfgUpiId').value.trim();
+  state.config.upiName = document.getElementById('cfgUpiName').value.trim();
+  state.config.qrUrl = document.getElementById('cfgQrUrl').value.trim();
+  state.config.supportContact = document.getElementById('cfgSupportContact').value.trim();
+  state.config.brandName = document.getElementById('cfgBrandName').value.trim();
+  state.config.tagline = document.getElementById('cfgTagline').value.trim();
+  state.config.heroTitle = document.getElementById('cfgHeroTitle').value.trim();
+  state.config.heroSubtitle = document.getElementById('cfgHeroSubtitle').value.trim();
+  state.config.tab1Label = document.getElementById('cfgTab1').value.trim();
+  state.config.tab2Label = document.getElementById('cfgTab2').value.trim();
+  state.config.tab3Label = document.getElementById('cfgTab3').value.trim();
+  state.config.banner = document.getElementById('cfgBanner').value.trim();
 
-  const tabButtons = document.querySelectorAll('.nav-tab');
-  if (tabButtons) {
-    tabButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        updateNavTabs(btn.dataset.tab);
-        loadSections(btn.dataset.tab);
-        if (btn.dataset.tab === 'freefire') loadFreeFirePacks();
-        if (btn.dataset.tab === 'bgmi') loadBGMIPacks();
-        if (btn.dataset.tab === 'unban') loadUnbanAppeals();
-      });
+  try {
+    const res = await fetch('/api/admin/config', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(state.config)
     });
-  }
-
-  if (refs.saveSettingsBtn) {
-    refs.saveSettingsBtn.addEventListener('click', saveSettings);
+    const data = await res.json();
+    if (!res.ok || data.success === false) {
+      throw new Error(data.message || 'Save failed');
+    }
+    showToast('Saved to Live Store!');
+  } catch (err) {
+    showToast(err.message || 'Error saving config', true);
   }
 }
 
-// Update navigation tabs
-function updateNavTabs(tab) {
-  const tabButtons = document.querySelectorAll('.nav-tab');
-  tabButtons.forEach(btn => {
-    if (btn.dataset.tab === tab) {
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('loginForm').addEventListener('submit', handleLogin);
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state.token = '';
+    showLogin();
+  });
+  document.getElementById('saveAllTopBtn').addEventListener('click', saveAllChanges);
+
+  document.getElementById('resetBgmi9Btn').addEventListener('click', () => {
+    state.config.bgmiPacks = JSON.parse(JSON.stringify(MIDASBUY_9_PACKS));
+    renderBgmiEditor();
+    showToast('Reset to 9 Midasbuy Packs — click Save All Changes');
+  });
+
+  document.getElementById('addBgmiPackBtn').addEventListener('click', () => {
+    state.config.bgmiPacks.push({ id: Date.now(), title: 'New UC Pack', price: 100, bonus: '', tier: 2 });
+    renderBgmiEditor();
+  });
+
+  document.getElementById('addFfPackBtn').addEventListener('click', () => {
+    state.config.diamondPacks.push({ id: Date.now(), title: '100 Diamonds', price: 80, bonus: '+10 Bonus', tag: '' });
+    renderSimplePackEditor('ffPacksEditor', state.config.diamondPacks, 'diamond');
+  });
+
+  document.getElementById('addUnbanPackBtn').addEventListener('click', () => {
+    state.config.unbanPacks.push({ id: Date.now(), title: 'Standard ID Review', price: 199, bonus: '24-48h', tag: '' });
+    renderSimplePackEditor('unbanPacksEditor', state.config.unbanPacks, 'unban');
+  });
+
+  document.querySelectorAll('#adminNavTabs .nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#adminNavTabs .nav-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       btn.classList.add('active');
-      btn.classList.remove('border-[#6E5641]');
-    } else {
-      btn.classList.remove('active');
-    }
+      const target = document.getElementById('tab-' + btn.dataset.tab);
+      if (target) target.classList.remove('hidden');
+    });
   });
-}
 
-// Load sections based on tab
-function loadSections(tab) {
-  const sections = document.querySelectorAll('.tab-panel');
-  sections.forEach(section => {
-    if (section.id === tab) {
-      section.classList.remove('hidden');
-    } else {
-      section.classList.add('hidden');
-    }
-  });
-}
-
-// Load Free Fire diamond packs
-function loadFreeFirePacks() {
-  const packsBody = document.getElementById('packsBody');
-  const emptyState = document.getElementById('packsEmpty');
-  
-  // Sample Free Fire packs data
-  const packs = [
-    { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
-    { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
-    { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' }
-  ];
-  
-  if (!packs || packs.length === 0) {
-    emptyState.classList.remove('hidden');
-    packsBody.innerHTML = '';
-    return;
+  if (state.token) {
+    showDashboard();
+  } else {
+    showLogin();
   }
-  
-  emptyState.classList.add('hidden');
-  packsBody.innerHTML = packs.map(pack => {
-    return `
-      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-        <td>${pack.title}</td>
-        <td>${pack.bonus}</td>
-        <td>₹${pack.price}</td>
-        <td>${pack.tag}</td>
-        <td>
-          <button class="text-[#ED64A1] text-sm hover:underline">Edit</button>
-          <button class="text-[#ED64A1] text-sm hover:underline">Delete</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-// Load BGMI UC packs
-function loadBGMIPacks() {
-  const bgmiPacksBody = document.getElementById('bgmiPacksBody');
-  const bgmiPacksEmpty = document.getElementById('bgmiPacksEmpty');
-  
-  // Sample BGMI packs data (from config)
-  const packs = [
-    { id: 101, title: '12 UC + 1 Bonus UC', bonus: '₹1.15/UC', price: 15, tier: 1 },
-    { id: 102, title: '24 UC + 2 Bonus UC', bonus: '₹1.15/UC', price: 30, tier: 2 },
-    { id: 103, title: '60 UC + 6 Bonus UC', bonus: '₹1.14/UC', price: 75, tier: 2 }
-  ];
-  
-  if (!packs || packs.length === 0) {
-    bgmiPacksEmpty.classList.remove('hidden');
-    bgmiPacksBody.innerHTML = '';
-    return;
-  }
-  
-  bgmiPacksEmpty.classList.add('hidden');
-  bgmiPacksBody.innerHTML = packs.map(pack => {
-    return `
-      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-        <td>${pack.title}</td>
-        <td>${pack.bonus}</td>
-        <td>₹${pack.price}</td>
-        <td>Tier ${pack.tier}</td>
-        <td>
-          <button class="text-[#ED64A1] text-sm hover:underline">Edit</button>
-          <button class="text-[#ED64A1] text-sm hover:underline">Delete</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-// Load FF ID unban appeals
-function loadUnbanAppeals() {
-  const unbanBody = document.getElementById('unbanBody');
-  const unbanEmpty = document.getElementById('unbanEmpty');
-  
-  // Sample unban appeals data
-  const appeals = [
-    { uid: '5557774444', banReason: 'Suspicious activity', status: 'Open' }
-  ];
-  
-  if (!appeals || appeals.length === 0) {
-    unbanEmpty.classList.remove('hidden');
-    unbanBody.innerHTML = '';
-    return;
-  }
-  
-  unbanEmpty.classList.add('hidden');
-  unbanBody.innerHTML = appeals.map(appeal => {
-    return `
-      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
-        <td>${appeal.uid}</td>
-        <td>${appeal.banReason}</td>
-        <td><span class="bg-[#ED64A1] text-white text-xs px-2 py-1 rounded">${appeal.status}</span></td>
-        <td>
-          <button class="text-[#ED64A1] text-sm hover:underline">Details</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
+});
