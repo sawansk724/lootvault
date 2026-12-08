@@ -210,6 +210,12 @@ window.LootUI = {
   },
 
   switchTab(tab) {
+    // Update bundle section title based on tab
+    const bundleSectionTitle = document.getElementById('bundleSectionTitle');
+    if (bundleSectionTitle) {
+      bundleSectionTitle.textContent = tab === 'bgmi' ? 'Select amount' : 'Select Top-Up Bundle';
+    }
+
     const tabMap = {
       topup: document.getElementById('tabTopup'),
       bgmi: document.getElementById('tabBGMI'),
