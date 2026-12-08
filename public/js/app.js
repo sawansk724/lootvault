@@ -271,10 +271,30 @@ async function verifyPlayer() {
   }
 }
 
+function determineGame() {
+  // Check if BGMI tab is active
+  const tabBGMI = document.getElementById('tabBGMI');
+  const tabTopup = document.getElementById('tabTopup');
+  
+  // Check active tab from the UI
+  const activeTab = document.querySelector('.tab-button.active') || 
+                    document.querySelector('[data-tab="bgmi"].active') ||
+                    document.querySelector('[data-tab="topup"].active');
+  
+  if (activeTab && activeTab.dataset.tab === 'bgmi') {
+    return 'bgmi';
+  }
+  // Default to free fire for topup/ff tab
+  return 'freefire';
+}
+
 function showNicknameConfirmation(data) {
   // Remove any existing confirmation box
   const existing = document.getElementById('nicknameConfirmBox');
   if (existing) existing.remove();
+
+  // Determine game from active tab
+  const game = determineGame();
 
   // Create confirmation container
   const container = document.createElement('div');
@@ -295,7 +315,7 @@ function showNicknameConfirmation(data) {
   currentMsg.style.marginBottom = '4px';
   currentMsg.innerText = `UID: ${uid} - Enter exact in-game nickname:`;
 
-  // Input field for nickname
+  // Input field for nickname with placeholder
   const nicknameInput = document.createElement('input');
   nicknameInput.type = 'text';
   nicknameInput.style.width = '100%';
@@ -303,12 +323,14 @@ function showNicknameConfirmation(data) {
   nicknameInput.style.fontSize = '14px';
   nicknameInput.style.border = '1px solid #9ca3af';
   nicknameInput.style.borderRadius = '4px';
+  nicknameInput.placeholder = 'Enter exact in-game nickname';
+  // Pre-fill if we have a cached nickname, but allow editing
   nicknameInput.value = data.name || '';
   nicknameInput.focus();
 
-  // Save button
+  // Save button - Confirm & Save
   const saveBtn = document.createElement('button');
-  saveBtn.innerText = 'Save';
+  saveBtn.innerText = 'Confirm & Save';
   saveBtn.style.marginTop = '6px';
   saveBtn.style.padding = '6px 12px';
   saveBtn.style.fontSize = '13px';
@@ -325,28 +347,48 @@ function showNicknameConfirmation(data) {
       return;
     }
 
-    // Save the confirmed nickname via API
+    // Save the confirmed nickname via POST /api/uid-lookup/confirm
     try {
-      const result = await api.submitOrder({
-        uid,
-        name: nickname,
-        region: data.region || 'IND',
-        pack: null,
-        price: 0,
-        utr: ''
+      const res = await fetch('/api/uid-lookup/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game,
+          uid: data.uid,
+          nickname
+        })
       });
-      // After saving, reload state and close the confirmation
-      window.state.name = nickname;
-      window.state.verified = true;
-      ui.showPlayerCard(true);
-      ui.updateSummary(window.state);
-
-      // Remove the confirmation box
-      if (container.parentNode) {
-        container.parentNode.removeChild(container);
+      const result = await res.json();
+      
+      if (res.ok && result.success) {
+        // Update state with verified nickname
+        window.state.name = nickname;
+        window.state.verified = true;
+        window.state.uid = data.uid;
+        window.state.region = data.region;
+        
+        // Update Order Summary
+        ui.updateSummary(window.state);
+        
+        // Enable Proceed to Pay button
+        if (refs.proceedBtn) {
+          refs.proceedBtn.disabled = false;
+          refs.proceedBtn.style.opacity = '1';
+          refs.proceedBtn.style.cursor = 'pointer';
+        }
+        
+        // Show player card
+        ui.showPlayerCard(true);
+        
+        // Remove the confirmation box
+        if (container.parentNode) {
+          container.parentNode.removeChild(container);
+        }
+      } else {
+        alert(result.message || 'Failed to save nickname.');
       }
     } catch (err) {
-      alert(err.data?.error || 'Failed to save nickname.');
+      alert('Failed to save nickname. Please try again.');
     }
   });
 
