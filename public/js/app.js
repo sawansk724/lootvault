@@ -8,6 +8,7 @@ window.state = {
   uid: '',
   name: '',
   region: 'IND',
+  activeTab: 'topup',
   selectedPack: null,
   payment: DEFAULTS.defaultPayment,
   config: null
@@ -33,35 +34,35 @@ async function init() {
   // Load live config from backend (with fallback to defaults)
   window.state.config = await window.loadConfig();
 
-  // Initialize packs structure: { freefire, bgmi, unban }
+ // Initialize packs structure: { topup, bgmi, unban }
   if (window.state.config && window.state.config.packs) {
     if (Array.isArray(window.state.config.packs)) {
       window.state.config.packs = {
-        freefire: window.state.config.packs,
+        topup: window.state.config.packs,
         bgmi: DEFAULTS.packs.bgmi,
         unban: DEFAULTS.packs.unban
       };
     }
-    window.state.config.packs.freefire = window.state.config.packs.freefire || DEFAULTS.packs.freefire;
+    window.state.config.packs.topup = window.state.config.packs.topup || DEFAULTS.packs.topup;
     window.state.config.packs.bgmi = window.state.config.packs.bgmi || DEFAULTS.packs.bgmi;
     window.state.config.packs.unban = window.state.config.packs.unban || DEFAULTS.packs.unban;
   } else {
     window.state.config = {
       ...DEFAULTS,
       packs: {
-        freefire: DEFAULTS.packs.freefire,
+        topup: DEFAULTS.packs.topup,
         bgmi: DEFAULTS.packs.bgmi,
         unban: DEFAULTS.packs.unban
       }
     };
   }
 
-  // Select first pack from Free Fire category (default starting mode)
-  window.state.selectedPack = window.state.config.packs.freefire[0];
+  // Select first pack from topup category (default starting mode)
+  window.state.selectedPack = window.state.config.packs.topup[0];
   window.state.payment = window.state.config.defaultPayment || DEFAULTS.defaultPayment;
 
-  // Initial render - render Free Fire packs by default
-  ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack?.id);
+  // Initial render - render topup packs by default
+  ui.renderPacks(window.state.config.packs.topup, window.state.selectedPack?.id);
   ui.updateSummary(window.state);
 
   // Tab switching
@@ -70,26 +71,35 @@ async function init() {
   const tabUnban = document.getElementById('tabUnban');
 
   if (tabTopup) {
-    tabTopup.addEventListener('click', () => {
+    tabTopup.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.state.activeTab = 'topup';
       ui.switchTab('topup');
-      window.state.selectedPack = window.state.config.packs.freefire[0] || window.state.selectedPack;
-      ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack?.id);
+      const packs = window.state.config.packs[window.state.activeTab] || [];
+      window.state.selectedPack = packs[0] || null;
+      ui.renderPacks(packs, window.state.selectedPack?.id);
       ui.updateSummary(window.state);
     });
   }
   if (tabBGMI) {
-    tabBGMI.addEventListener('click', () => {
+    tabBGMI.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.state.activeTab = 'bgmi';
       ui.switchTab('bgmi');
-      window.state.selectedPack = window.state.config.packs.bgmi[0] || window.state.selectedPack;
-      ui.renderPacks(window.state.config.packs.bgmi, window.state.selectedPack?.id);
+      const packs = window.state.config.packs[window.state.activeTab] || [];
+      window.state.selectedPack = packs[0] || null;
+      ui.renderPacks(packs, window.state.selectedPack?.id);
       ui.updateSummary(window.state);
     });
   }
   if (tabUnban) {
-    tabUnban.addEventListener('click', () => {
+    tabUnban.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.state.activeTab = 'unban';
       ui.switchTab('unban');
-      window.state.selectedPack = window.state.config.packs.unban[0] || window.state.selectedPack;
-      ui.renderPacks(window.state.config.packs.unban, window.state.selectedPack?.id);
+      const packs = window.state.config.packs[window.state.activeTab] || [];
+      window.state.selectedPack = packs[0] || null;
+      ui.renderPacks(packs, window.state.selectedPack?.id);
       ui.updateSummary(window.state);
     });
   }
@@ -112,7 +122,11 @@ async function init() {
 
   // Payment selection
   document.querySelectorAll('.pay-btn').forEach((btn) => {
-    btn.addEventListener('click', () => selectPayment(btn.dataset.payment));
+    btn.addEventListener('click', () => {
+      window.state.payment = btn.dataset.payment || btn.innerText.trim();
+      ui.setPaymentSelection(window.state.payment);
+      ui.updateSummary(window.state);
+    });
   });
 
   // Verify player
@@ -142,21 +156,11 @@ async function init() {
 }
 
 function selectPack(id) {
-  const packs = window.state.config.packs;
+  const packs = window.state.config.packs[window.state.activeTab] || [];
   window.state.selectedPack =
-    packs.freefire.find((p) => p.id === id) ||
-    packs.bgmi.find((p) => p.id === id) ||
-    packs.unban.find((p) => p.id === id) ||
-    packs.freefire[0];
+    packs.find((p) => p.id === id) || packs[0] || null;
 
-  const tab = document.querySelector('.nav-tab.active')?.dataset.tab;
-  if (tab === 'bgmi') {
-    ui.renderPacks(window.state.config.packs.bgmi, window.state.selectedPack.id);
-  } else if (tab === 'unban') {
-    ui.renderPacks(window.state.config.packs.unban, window.state.selectedPack.id);
-  } else {
-    ui.renderPacks(window.state.config.packs.freefire, window.state.selectedPack.id);
-  }
+  ui.renderPacks(packs, window.state.selectedPack?.id);
   ui.updateSummary(window.state);
 }
 

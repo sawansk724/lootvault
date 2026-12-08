@@ -1,0 +1,146 @@
+﻿{
+  "orders": [],
+  "supportTickets": [
+    {
+      "ticketId": "LV-313431",
+      "uid": "5557774444",
+      "nickname": "Jaat",
+      "issueType": "Account Suspension / Ban Appeal",
+      "contact": "Jaatkutbi1005@gmail.com",
+      "description": "Account ban",
+      "status": "Open",
+      "createdAt": "2026-12-01T19:33:32.938Z"
+    }
+  ],
+  "lookupLogs": [
+    {
+      "id": 1796145783221,
+      "uid": "284910472",
+      "region": "IND",
+      "playerName": "IND_SURVIVOR_0472",
+      "timestamp": "2026-12-01T17:23:03.221Z"
+    },
+    {
+      "id": 1796153549853,
+      "uid": "5555665552",
+      "region": "IND",
+      "playerName": "IND_CONFIRM_5552",
+      "timestamp": "2026-12-01T19:32:29.853Z"
+    }
+  ],
+  "config": {
+    "diamondPacks": [
+      {
+        "id": 1,
+        "title": "100 Diamonds",
+        "bonus": "+10 Bonus",
+        "price": 80,
+        "tag": "STARTER"
+      },
+      {
+        "id": 2,
+        "title": "310 Diamonds",
+        "bonus": "+31 Bonus",
+        "price": 240,
+        "tag": "POPULAR"
+      },
+      {
+        "id": 3,
+        "title": "520 Diamonds",
+        "bonus": "+52 Bonus",
+        "price": 400,
+        "tag": "BEST VALUE"
+      },
+      {
+        "id": 4,
+        "title": "1060 Diamonds",
+        "bonus": "+106 Bonus",
+        "price": 800,
+        "tag": ""
+      },
+      {
+        "id": 5,
+        "title": "2180 Diamonds",
+        "bonus": "+218 Bonus",
+        "price": 1600,
+        "tag": ""
+      },
+      {
+        "id": 6,
+        "title": "Weekly Membership",
+        "bonus": "450 Diamonds Total",
+        "price": 159,
+        "tag": "VIP PASS"
+      }
+    ],
+    "bgmiPacks": [
+      {
+        "id": 1,
+        "title": "60 UC - â‚¹75",
+        "bonus": "",
+        "price": 75,
+        "tag": "STARTER"
+      },
+      {
+        "id": 2,
+        "title": "300 + 25 UC - â‚¹380",
+        "bonus": "",
+        "price": 380,
+        "tag": "POPULAR"
+      },
+      {
+        "id": 3,
+        "title": "600 + 60 UC - â‚¹750",
+        "bonus": "",
+        "price": 750,
+        "tag": "BEST VALUE"
+      },
+      {
+        "id": 4,
+        "title": "1500 + 300 UC - â‚¹1900",
+        "bonus": "",
+        "price": 1900,
+        "tag": ""
+      },
+      {
+        "id": 5,
+        "title": "3000 + 850 UC - â‚¹3800",
+        "bonus": "",
+        "price": 3800,
+        "tag": ""
+      },
+      {
+        "id": 6,
+        "title": "6000 + 2100 UC - â‚¹7500",
+        "bonus": "",
+        "price": 7500,
+        "tag": "BEST VALUE"
+      }
+    ],
+    "unbanPacks": [
+      {
+        "id": 1,
+        "title": "Standard Ban Appeal & Official Ticket Filing - â‚¹199",
+        "bonus": "",
+        "price": 199
+      },
+      {
+        "id": 2,
+        "title": "Priority Review & Account Recovery Assistance - â‚¹499",
+        "bonus": "",
+        "price": 499
+      },
+      {
+        "id": 3,
+        "title": "VIP Deep Audit & Garena Support Escalation - â‚¹999",
+        "bonus": "",
+        "price": 999
+      }
+    ],
+    "activeOfferBanner": "Instant Delivery Active â€” Verify UID & Top-Up Now!",
+    "upiId": "lootvault@upi",
+    "qrCodeUrl": "",
+    "supportEmail": "support@lootvault.in",
+    "updatedAt": "2026-12-01T17:12:48.712Z"
+  }
+}

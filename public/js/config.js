@@ -21,7 +21,7 @@ const DEFAULTS = {
   ],
   // Default packs structure: { freefire: [...], bgmi: [...], unban: [...] }
   packs: {
-    freefire: [
+    topup: [
       { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
       { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
       { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' },

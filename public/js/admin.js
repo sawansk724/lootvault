@@ -114,10 +114,9 @@ function initAdmin() {
     logoutBtn: document.getElementById('logoutBtn'),
     adminPassword: document.getElementById('adminPassword'),
     adminError: document.getElementById('loginError'),
-    ordersTab: document.querySelector('button[data-tab="orders"]'),
-    packsTab: document.querySelector('button[data-tab="packs"]'),
-    settingsTab: document.querySelector('button[data-tab="settings"]'),
-    logsTab: document.querySelector('button[data-tab="logs"]'),
+    freefireTab: document.querySelector('button[data-tab="freefire"]'),
+    bgmiTab: document.querySelector('button[data-tab="bgmi"]'),
+    unbanTab: document.querySelector('button[data-tab="unban"]'),
     saveSettingsBtn: document.getElementById('saveSettingsBtn')
   };
 
@@ -125,11 +124,11 @@ function initAdmin() {
   if (token) {
     refs.loginScreen.classList.add('hidden');
     refs.adminApp.classList.remove('hidden');
-    updateNavTabs('orders');
+    updateNavTabs('freefire');
     loadSections();
-    loadOrders();
-    loadTickets();
-    loadConfigAdmin();
+    loadFreeFirePacks();
+    loadBGMIPacks();
+    loadUnbanAppeals();
     return;
   }
 
@@ -165,10 +164,9 @@ function initAdmin() {
       btn.addEventListener('click', () => {
         updateNavTabs(btn.dataset.tab);
         loadSections(btn.dataset.tab);
-        if (btn.dataset.tab === 'orders') loadOrders();
-        if (btn.dataset.tab === 'tickets') loadTickets();
-        if (btn.dataset.tab === 'settings') loadConfigAdmin();
-        if (btn.dataset.tab === 'logs') loadTickets();
+        if (btn.dataset.tab === 'freefire') loadFreeFirePacks();
+        if (btn.dataset.tab === 'bgmi') loadBGMIPacks();
+        if (btn.dataset.tab === 'unban') loadUnbanAppeals();
       });
     });
   }
@@ -176,4 +174,130 @@ function initAdmin() {
   if (refs.saveSettingsBtn) {
     refs.saveSettingsBtn.addEventListener('click', saveSettings);
   }
+}
+
+// Update navigation tabs
+function updateNavTabs(tab) {
+  const tabButtons = document.querySelectorAll('.nav-tab');
+  tabButtons.forEach(btn => {
+    if (btn.dataset.tab === tab) {
+      btn.classList.add('active');
+      btn.classList.remove('border-[#6E5641]');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+}
+
+// Load sections based on tab
+function loadSections(tab) {
+  const sections = document.querySelectorAll('.tab-panel');
+  sections.forEach(section => {
+    if (section.id === tab) {
+      section.classList.remove('hidden');
+    } else {
+      section.classList.add('hidden');
+    }
+  });
+}
+
+// Load Free Fire diamond packs
+function loadFreeFirePacks() {
+  const packsBody = document.getElementById('packsBody');
+  const emptyState = document.getElementById('packsEmpty');
+  
+  // Sample Free Fire packs data
+  const packs = [
+    { id: 1, title: '100 Diamonds', bonus: '+10 Bonus', price: 80, tag: 'STARTER' },
+    { id: 2, title: '310 Diamonds', bonus: '+31 Bonus', price: 240, tag: 'POPULAR' },
+    { id: 3, title: '520 Diamonds', bonus: '+52 Bonus', price: 400, tag: 'BEST VALUE' }
+  ];
+  
+  if (!packs || packs.length === 0) {
+    emptyState.classList.remove('hidden');
+    packsBody.innerHTML = '';
+    return;
+  }
+  
+  emptyState.classList.add('hidden');
+  packsBody.innerHTML = packs.map(pack => {
+    return `
+      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
+        <td>${pack.title}</td>
+        <td>${pack.bonus}</td>
+        <td>₹${pack.price}</td>
+        <td>${pack.tag}</td>
+        <td>
+          <button class="text-[#ED64A1] text-sm hover:underline">Edit</button>
+          <button class="text-[#ED64A1] text-sm hover:underline">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Load BGMI UC packs
+function loadBGMIPacks() {
+  const bgmiPacksBody = document.getElementById('bgmiPacksBody');
+  const bgmiPacksEmpty = document.getElementById('bgmiPacksEmpty');
+  
+  // Sample BGMI packs data (from config)
+  const packs = [
+    { id: 101, title: '12 UC + 1 Bonus UC', bonus: '₹1.15/UC', price: 15, tier: 1 },
+    { id: 102, title: '24 UC + 2 Bonus UC', bonus: '₹1.15/UC', price: 30, tier: 2 },
+    { id: 103, title: '60 UC + 6 Bonus UC', bonus: '₹1.14/UC', price: 75, tier: 2 }
+  ];
+  
+  if (!packs || packs.length === 0) {
+    bgmiPacksEmpty.classList.remove('hidden');
+    bgmiPacksBody.innerHTML = '';
+    return;
+  }
+  
+  bgmiPacksEmpty.classList.add('hidden');
+  bgmiPacksBody.innerHTML = packs.map(pack => {
+    return `
+      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
+        <td>${pack.title}</td>
+        <td>${pack.bonus}</td>
+        <td>₹${pack.price}</td>
+        <td>Tier ${pack.tier}</td>
+        <td>
+          <button class="text-[#ED64A1] text-sm hover:underline">Edit</button>
+          <button class="text-[#ED64A1] text-sm hover:underline">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Load FF ID unban appeals
+function loadUnbanAppeals() {
+  const unbanBody = document.getElementById('unbanBody');
+  const unbanEmpty = document.getElementById('unbanEmpty');
+  
+  // Sample unban appeals data
+  const appeals = [
+    { uid: '5557774444', banReason: 'Suspicious activity', status: 'Open' }
+  ];
+  
+  if (!appeals || appeals.length === 0) {
+    unbanEmpty.classList.remove('hidden');
+    unbanBody.innerHTML = '';
+    return;
+  }
+  
+  unbanEmpty.classList.add('hidden');
+  unbanBody.innerHTML = appeals.map(appeal => {
+    return `
+      <tr class="border-b border-[#D4C4AE] hover:bg-[#EFE6D8]">
+        <td>${appeal.uid}</td>
+        <td>${appeal.banReason}</td>
+        <td><span class="bg-[#ED64A1] text-white text-xs px-2 py-1 rounded">${appeal.status}</span></td>
+        <td>
+          <button class="text-[#ED64A1] text-sm hover:underline">Details</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }

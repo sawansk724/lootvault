@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:,">
     <title>LootVault Admin — Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -44,10 +45,9 @@
 
       <!-- Navigation Tabs -->
       <nav class="admin-nav">
-        <button class="nav-tab active" data-tab="orders">Payments & Orders</button>
-        <button class="nav-tab" data-tab="packs">Offers & Packs</button>
-        <button class="nav-tab" data-tab="settings">Site Settings</button>
-        <button class="nav-tab" data-tab="logs">Lookup Logs & Tickets</button>
+        <button class="nav-tab active" data-tab="freefire">Free Fire Diamonds</button>
+        <button class="nav-tab" data-tab="bgmi">BGMI UC Store</button>
+        <button class="nav-tab" data-tab="unban">FF ID Unban</button>
       </nav>
       <!-- Tab 1: Payments & Orders -->
       <section id="tabOrders" class="tab-panel active">
@@ -74,9 +74,9 @@
         </table>
       </section>
 
-      <!-- Tab 2: Offers & Packs -->
-      <section id="tabPacks" class="tab-panel">
-        <div class="section-title">📦 Diamond Packs & Offers</div>
+      <!-- Tab 1: Free Fire Diamonds -->
+      <section id="tabFreeFire" class="tab-panel active">
+        <div class="section-title">💎 Free Fire Diamonds</div>
         <div class="grid-2">
           <div class="admin-card">
             <div class="section-title" style="margin-bottom:0.75rem;">Promotional Banner</div>
@@ -125,8 +125,89 @@
         </table>
       </section>
 
-      <!-- Tab 3: Site Settings -->
-      <section id="tabSettings" class="tab-panel">
+      <!-- Tab 2: BGMI UC Store -->
+      <section id="tabBGMI" class="tab-panel">
+        <div class="section-title">💰 BGMI UC Store</div>
+        <div class="grid-2">
+          <div class="admin-card">
+            <div class="section-title">UC Bundle Editor</div>
+            <div class="form-group">
+              <label class="form-label">Pack Title</label>
+              <input type="text" id="bgmiNewPackTitle" placeholder="e.g. 12 UC + 1 Bonus UC">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bonus</label>
+              <input type="text" id="bgmiNewPackBonus" placeholder="₹1.15/UC">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Price (₹)</label>
+              <input type="number" id="bgmiNewPackPrice" placeholder="15">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tier</label>
+              <input type="number" id="bgmiNewPackTier" placeholder="1" min="1">
+            </div>
+            <button id="addBgmiPackBtn" class="w-full btn-primary py-2.5 rounded-xl">Add BGMI Pack</button>
+          </div>
+          <div class="admin-card">
+            <div class="section-title mt-4">Current BGMI UC Packs</div>
+            <div id="bgmiPacksEmpty" class="empty-state hidden">
+              <p>No BGMI packs configured.</p>
+            </div>
+            <table id="bgmiPacksTable">
+              <thead>
+                <tr>
+                  <th>Pack Title</th>
+                  <th>Bonus</th>
+                  <th>Price</th>
+                  <th>Tier</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bgmiPacksBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: FF ID Unban -->
+      <section id="tabUnban" class="tab-panel">
+        <div class="section-title">⚠️ FF ID Unban</div>
+        <div class="grid-2">
+          <div class="admin-card">
+            <div class="section-title">Unban Appeal Details</div>
+            <div class="form-group">
+              <label class="form-label">UID</label>
+              <input type="text" id="unbanUid" placeholder="Enter UID">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Linked Account</label>
+              <input type="text" id="unbanLinkedAccount" placeholder="e.g. Google">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ban Reason</label>
+              <input type="text" id="unbanBanReason" placeholder="e.g. Suspicious activity">
+            </div>
+          </div>
+          <div class="admin-card">
+            <div class="section-title mt-4">Current Unban Appeals</div>
+            <div id="unbanEmpty" class="empty-state hidden">
+              <p>No unban appeals found.</p>
+            </div>
+            <table id="unbanTable">
+              <thead>
+                <tr>
+                  <th>UID</th>
+                  <th>Ban Reason</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="unbanBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
         <div class="section-title">⚙️ Site Settings</div>
         <div class="grid-2">
           <div class="admin-card">
