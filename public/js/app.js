@@ -498,3 +498,55 @@ async function submitSupportTicket(e) {
 init();
 
 
+(function() {
+  const origFetch = window.fetch;
+  window.fetch = async function(...args) {
+    const res = await origFetch.apply(this, args);
+    const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+    if (url.includes('/uid-lookup') && !url.includes('/confirm')) {
+      const clone = res.clone();
+      clone.json().then((data) => {
+        if (data && (data.needsApiKey || data.needsNicknameConfirm || !data.verified)) {
+          setTimeout(() => renderInlineNicknameBox(data), 100);
+        }
+      }).catch(() => {});
+    }
+    return res;
+  };
+
+  function renderInlineNicknameBox(data) {
+    const uidInput = document.querySelector('input[placeholder*="UID"], #playerUidInput, input[type="text"]');
+    const uid = data.uid || (uidInput ? uidInput.value.trim() : '');
+    if (!uid) return;
+
+    let box = document.getElementById('lv-nickname-confirm-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lv-nickname-confirm-box';
+      box.style.cssText = 'margin-top:12px;padding:12px;background:#fff8eb;border:1px solid #d97706;border-radius:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+      const card = uidInput ? uidInput.closest('div')?.parentElement : document.body;
+      (card || document.body).appendChild(box);
+    }
+
+    box.innerHTML = `
+      <input id="lv-nick-input" type="text" placeholder="Enter exact in-game nickname" style="flex:1;min-width:180px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;" />
+      <button id="lv-nick-save" type="button" style="padding:8px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Confirm & Save</button>
+    `;
+
+    document.getElementById('lv-nick-save').onclick = async () => {
+      const nick = document.getElementById('lv-nick-input').value.trim();
+      if (!nick) return alert('Please enter your exact in-game nickname');
+      const isBgmi = document.body.innerText.includes('BGMI UC Store') && document.querySelector('button.active, [aria-selected="true"]')?.innerText?.includes('BGMI');
+      await origFetch('/api/uid-lookup/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid, nickname: nick, game: isBgmi ? 'bgmi' : 'freefire', region: 'IND' })
+      });
+      box.innerHTML = `<span style="color:#15803d;font-weight:600;">✓ Verified: ${nick} (UID: ${uid})</span>`;
+      document.querySelectorAll('*').forEach(el => {
+        if (el.children.length === 0 && el.textContent.trim() === 'Not Verified') el.textContent = uid;
+        if (el.children.length === 0 && el.textContent.trim() === '—') el.textContent = nick;
+      });
+    };
+  }
+})();
