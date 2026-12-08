@@ -112,8 +112,7 @@ router.post('/uid-lookup', async (req, res) => {
     }
 
     return res.json({
-      success: false,
-      needsApiKey: true,
+      success: true, needsApiKey: true, needsNicknameConfirm: true,
       uid: rawUid,
       region,
       message: 'Enter your exact in-game nickname to confirm and save.'
@@ -138,3 +137,4 @@ router.post('/uid-lookup/confirm', async (req, res) => {
 });
 
 module.exports = router;
+

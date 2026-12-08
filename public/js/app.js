@@ -230,7 +230,7 @@ function handleUidInputChange() {
     ui.showPlayerCard(true);
     ui.updateSummary(window.state);
   }).catch((err) => {
-    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Unable to verify UID. Please try again.'); }
+    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Enter your exact in-game nickname below to confirm:'); }
   }).finally(() => {
     ui.setVerifyBtn(false);
   });
@@ -274,7 +274,7 @@ async function verifyPlayer() {
     ui.updateSummary(window.state);
   } catch (err) {
     // Only show generic error if not a needsApiKey case (handled above)
-    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Unable to verify UID. Please try again.'); }
+    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Enter your exact in-game nickname below to confirm:'); }
   } finally {
     ui.setVerifyBtn(false);
   }
@@ -496,3 +496,4 @@ async function submitSupportTicket(e) {
 }
 
 init();
+
