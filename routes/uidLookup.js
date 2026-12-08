@@ -22,6 +22,21 @@ async function findCachedNickname(game, uid) {
       }
     }
   } catch (_) {}
+  // Also check Supabase uid_cache table
+  try {
+    if (storage.supabase && typeof storage.supabase.from === 'function') {
+      const { data } = await storage.supabase
+        .from('uid_cache')
+        .select('nickname')
+        .eq('uid', String(uid))
+        .eq('game', game)
+        .maybeSingle();
+      if (data && data.nickname) {
+        manualCache.set(key, data.nickname);
+        return data.nickname;
+      }
+    }
+  } catch (_) {}
   return null;
 }
 
@@ -41,6 +56,18 @@ async function saveCachedNickname(game, uid, nickname, region = 'IND') {
       });
     }
   } catch (_) {}
+verify: true,
+    timestamp: new Date().toISOString()
+  });
+    }
+  } catch (_) {}
+  // Cache in Supabase uid_cache table if available
+  try {
+    if (storage.supabase && typeof storage.supabase.from === 'function') {
+      await storage.supabase.from('uid_cache').upsert({ uid: String(uid), game, nickname, region, verified: true, updated_at: new Date().toISOString() }, { onConflict: ['uid', 'game'] });
+    }
+  } catch (_) {}
+}
 }
 
 async function fetchWithTimeout(url, options = {}, ms = 5000) {
