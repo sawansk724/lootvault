@@ -138,4 +138,177 @@ router.get('/lookup', async (req, res) => {
   });
 });
 
+router.post('/', async (req, res) => {
+  const { game, uid } = req.body;
+  const store = req.app.locals.store;
+
+  if (!game || !uid) {
+    return res.status(400).json({ success: false, error: 'Game and UID are required.' });
+  }
+
+  const uidTrimmed = String(uid).trim().toString();
+
+  // Check JSON store lookupLogs cache
+  let cachedNickname = null;
+  try {
+    const logs = await store.getLookupLogs();
+    const logEntry = logs.find(l => l.game === game && l.uid === uidTrimmed);
+    if (logEntry && logEntry.playerName) {
+      cachedNickname = logEntry.playerName;
+    }
+  } catch (err) {
+    console.error('Cache check error (JSON):', err);
+  }
+
+  if (cachedNickname) {
+    return res.json({
+      success: true,
+      verified: true,
+      uid: uidTrimmed,
+      nickname: cachedNickname,
+      game
+    });
+  }
+
+  // Check if API keys are configured
+  const ffApiUrl = process.env.FF_LOOKUP_API_URL;
+  const bgmiApiUrl = process.env.BGMI_LOOKUP_API_URL;
+  const rapidapiKey = process.env.RAPIDAPI_KEY;
+
+  const ffApiConfigured = ffApiUrl && !ffApiUrl.includes('api.example.com');
+  const bgmiApiConfigured = bgmiApiUrl && !bgmiApiUrl.includes('api.example.com');
+  const hasRapidapi = !!rapidapiKey;
+
+  if (!ffApiConfigured && !bgmiApiConfigured && !hasRapidapi) {
+    return res.json({
+      success: false,
+      needsApiKey: true,
+      message: 'Enter your exact in-game nickname to confirm'
+    });
+  }
+
+  let apiUrl, apiPath, apiHeaders;
+
+  if (game === 'bgmi') {
+    if (bgmiApiConfigured) {
+      apiUrl = bgmiApiUrl;
+      apiPath = '/player?uid=';
+      apiHeaders = { 'Accept': 'application/json' };
+    } else if (hasRapidapi) {
+      apiUrl = 'https://bgmi-lookup.p.rapidapi.com';
+      apiPath = '/lookup';
+      apiHeaders = {
+        'X-Rapidapi-Key': rapidapiKey,
+        'X-Rapidapi-Host': 'bgmi-lookup.p.rapidapi.com',
+        'Accept': 'application/json'
+      };
+    }
+  } else {
+    if (ffApiConfigured) {
+      apiUrl = ffApiUrl;
+      apiPath = '/player?uid=';
+      apiHeaders = { 'Accept': 'application/json' };
+    } else if (hasRapidapi) {
+      apiUrl = 'https://freefire-lookup.p.rapidapi.com';
+      apiPath = '/lookup';
+      apiHeaders = {
+        'X-Rapidapi-Key': rapidapiKey,
+        'X-Rapidapi-Host': 'freefire-lookup.p.rapidapi.com',
+        'Accept': 'application/json'
+      };
+    }
+  }
+
+  if (!apiUrl || !apiPath) {
+    return res.json({
+      success: false,
+      needsApiKey: true,
+      message: 'Enter your exact in-game nickname to confirm'
+    });
+  }
+
+  try {
+    const lookupUrl = `${apiUrl}${apiPath}${uidTrimmed}`;
+    const abortController = new AbortController();
+    const timeoutId = setTimeout(() => abortController.abort(), 5000);
+
+    const fetchRes = await fetch(lookupUrl, {
+      headers: apiHeaders,
+      signal: abortController.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (fetchRes.ok) {
+      const data = await fetchRes.json();
+
+      let nickname = null;
+      if (data.name) nickname = data.name;
+      else if (data.player?.name) nickname = data.player.name;
+      else if (data.nickname) nickname = data.nickname;
+
+      if (!nickname || nickname.includes('Player_') || nickname.includes('BGMI_CONFIRM') || nickname.includes('IND_CONFIRM')) {
+        return res.json({
+          success: false,
+          needsApiKey: true,
+          message: 'Enter your exact in-game nickname to confirm'
+        });
+      }
+
+      try {
+        await store.createLookupLog({ uid: uidTrimmed, region: 'IND', playerName: nickname, game });
+      } catch (err) {
+        console.error('Cache save error:', err);
+      }
+
+      return res.json({
+        success: true,
+        verified: true,
+        uid: uidTrimmed,
+        nickname,
+        game
+      });
+    } else {
+      throw new Error(`API returned ${fetchRes.status}`);
+    }
+  } catch (err) {
+    return res.json({
+      success: false,
+      needsApiKey: true,
+      message: 'Enter your exact in-game nickname to confirm'
+    });
+  }
+});
+
+router.post('/confirm', async (req, res) => {
+  const { game, uid, nickname } = req.body;
+  const store = req.app.locals.store;
+
+  if (!game || !uid || !nickname) {
+    return res.status(400).json({ success: false, error: 'Game, UID, and nickname are required.' });
+  }
+
+  const uidTrimmed = String(uid).trim().toString();
+
+  try {
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_KEY) {
+      await store.supabase
+        .from('verified_players')
+        .upsert({ uid: uidTrimmed, game, nickname, updatedAt: new Date().toISOString() }, { onConflict: ['uid', 'game'] });
+    } else {
+      await store.createLookupLog({ uid: uidTrimmed, region: 'IND', playerName: nickname, game });
+    }
+
+    return res.json({
+      success: true,
+      verified: true,
+      uid: uidTrimmed,
+      nickname,
+      game
+    });
+  } catch (err) {
+    console.error('Confirm cache save error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to save confirmation.' });
+  }
+});
+
 module.exports = router;

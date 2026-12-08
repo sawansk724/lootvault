@@ -22,6 +22,7 @@ async function init() {
   // Cache DOM references
   refs = {
     uidInput: document.getElementById('uidInput'),
+    playerUidInput: document.getElementById('playerUidInput'),
     regionSelect: document.getElementById('regionSelect'),
     verifyBtn: document.getElementById('verifyBtn'),
     resetBtn: document.getElementById('resetPlayerBtn'),
@@ -133,6 +134,25 @@ async function init() {
   if (refs.verifyBtn) refs.verifyBtn.addEventListener('click', verifyPlayer);
   if (refs.resetBtn) refs.resetBtn.addEventListener('click', resetPlayer);
 
+  // Paste and debounced input listeners for auto-verification
+  const uidInput = refs.playerUidInput || refs.uidInput;
+
+  if (uidInput) {
+    // Paste listener - immediately run verification
+    uidInput.addEventListener('paste', async (e) => {
+      e.preventDefault();
+      // Allow default paste to happen, then trigger input handler
+      setTimeout(() => handleUidInputChange(), 100);
+    });
+
+    // Debounced input listener (600ms)
+    let inputTimeout = null;
+    uidInput.addEventListener('input', (e) => {
+      clearTimeout(inputTimeout);
+      inputTimeout = setTimeout(handleUidInputChange, 600);
+    });
+  }
+
   // Proceed to checkout
   if (refs.proceedBtn) refs.proceedBtn.addEventListener('click', proceedCheckout);
 
@@ -170,6 +190,52 @@ function selectPayment(method) {
   ui.updateSummary(window.state);
 }
 
+function handleUidInputChange() {
+  const uid = (refs.playerUidInput?.value || refs.uidInput?.value || '').trim();
+  const region = (refs.regionSelect?.value || 'IND').trim();
+
+  // Validate UID format: BGMI (9-11 digits) or Free Fire (8-12 digits)
+  const isBgmi = /^\d{9,11}$/.test(uid);
+  const isFF = /^\d{8,12}$/.test(uid);
+
+  if (!isBgmi && !isFF) {
+    ui.showUidError(true, 'Please enter a valid 8 to 12 digit numeric UID (Free Fire) or 9 to 11 digit (BGMI).');
+    return;
+  }
+
+  ui.showUidError(false);
+  ui.setVerifyBtn(true);
+
+  // Call the API
+  api.verifyPlayer(uid, region).then((data) => {
+    window.state.verified = true;
+    window.state.uid = data.uid || uid;
+    window.state.name = data.name || '';
+    window.state.region = data.region || region;
+
+    // Handle needsApiKey response
+    if (data.needsApiKey) {
+      showNicknameConfirmation(data);
+      ui.setVerifyBtn(false);
+      return;
+    }
+
+    const nameEl = document.getElementById('playerNameDisplay');
+    const uidEl = document.getElementById('playerUidDisplay');
+    const regEl = document.getElementById('playerRegionDisplay');
+    if (nameEl) nameEl.textContent = data.name;
+    if (uidEl) uidEl.textContent = data.uid || uid;
+    if (regEl) regEl.textContent = data.region;
+
+    ui.showPlayerCard(true);
+    ui.updateSummary(window.state);
+  }).catch((err) => {
+    ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
+  }).finally(() => {
+    ui.setVerifyBtn(false);
+  });
+}
+
 async function verifyPlayer() {
   const uid = (refs.uidInput?.value || '').trim();
   const region = (refs.regionSelect?.value || 'IND').trim();
@@ -203,6 +269,114 @@ async function verifyPlayer() {
   } finally {
     ui.setVerifyBtn(false);
   }
+}
+
+function showNicknameConfirmation(data) {
+  // Remove any existing confirmation box
+  const existing = document.getElementById('nicknameConfirmBox');
+  if (existing) existing.remove();
+
+  // Create confirmation container
+  const container = document.createElement('div');
+  container.id = 'nicknameConfirmBox';
+  container.style.position = 'relative';
+  container.style.marginTop = '8px';
+  container.style.padding = '8px';
+  container.style.background = '#f0f9ff';
+  container.style.border = '1px solid #3b82f6';
+  container.style.borderRadius = '4px';
+  container.style.maxWidth = '300px';
+
+  // Display current nickname info
+  const uid = data.uid || '';
+  const currentMsg = document.createElement('div');
+  currentMsg.style.fontSize = '12px';
+  currentMsg.style.color = '#64748b';
+  currentMsg.style.marginBottom = '4px';
+  currentMsg.innerText = `UID: ${uid} - Enter exact in-game nickname:`;
+
+  // Input field for nickname
+  const nicknameInput = document.createElement('input');
+  nicknameInput.type = 'text';
+  nicknameInput.style.width = '100%';
+  nicknameInput.style.padding = '6px';
+  nicknameInput.style.fontSize = '14px';
+  nicknameInput.style.border = '1px solid #9ca3af';
+  nicknameInput.style.borderRadius = '4px';
+  nicknameInput.value = data.name || '';
+  nicknameInput.focus();
+
+  // Save button
+  const saveBtn = document.createElement('button');
+  saveBtn.innerText = 'Save';
+  saveBtn.style.marginTop = '6px';
+  saveBtn.style.padding = '6px 12px';
+  saveBtn.style.fontSize = '13px';
+  saveBtn.style.background = '#1d4ed8';
+  saveBtn.style.color = 'white';
+  saveBtn.style.border = 'none';
+  saveBtn.style.borderRadius = '4px';
+  saveBtn.style.cursor = 'pointer';
+
+  saveBtn.addEventListener('click', async () => {
+    const nickname = nicknameInput.value.trim();
+    if (!nickname) {
+      alert('Please enter a nickname.');
+      return;
+    }
+
+    // Save the confirmed nickname via API
+    try {
+      const result = await api.submitOrder({
+        uid,
+        name: nickname,
+        region: data.region || 'IND',
+        pack: null,
+        price: 0,
+        utr: ''
+      });
+      // After saving, reload state and close the confirmation
+      window.state.name = nickname;
+      window.state.verified = true;
+      ui.showPlayerCard(true);
+      ui.updateSummary(window.state);
+
+      // Remove the confirmation box
+      if (container.parentNode) {
+        container.parentNode.removeChild(container);
+      }
+    } catch (err) {
+      alert(err.data?.error || 'Failed to save nickname.');
+    }
+  });
+
+  // Cancel button
+  const cancelBtn = document.createElement('button');
+  cancelBtn.innerText = 'Cancel';
+  cancelBtn.style.marginLeft = '8px';
+  cancelBtn.style.padding = '6px 12px';
+  cancelBtn.style.fontSize = '13px';
+  cancelBtn.style.background = 'transparent';
+  cancelBtn.style.color = '#64748b';
+  cancelBtn.style.border = '1px solid #64748b';
+  cancelBtn.style.borderRadius = '4px';
+  cancelBtn.style.background = 'none';
+  cancelBtn.style.cursor = 'pointer';
+
+  cancelBtn.addEventListener('click', () => {
+    if (container.parentNode) {
+      container.parentNode.removeChild(container);
+    }
+  });
+
+  container.appendChild(currentMsg);
+  container.appendChild(nicknameInput);
+  container.appendChild(saveBtn);
+  container.appendChild(cancelBtn);
+
+  // Insert after the verify button or player card
+  const target = refs.verifyBtn?.parentNode || document.body;
+  target.appendChild(container);
 }
 
 function resetPlayer() {
