@@ -250,6 +250,14 @@ async function verifyPlayer() {
 
   try {
     const data = await api.verifyPlayer(uid, region);
+
+    // Handle needsApiKey response - show nickname confirmation instead of error
+    if (data.needsApiKey) {
+      showNicknameConfirmation({ uid: data.uid, region: data.region, game: determineGame() });
+      window.state.verified = false;
+      return;
+    }
+
     window.state.verified = true;
     window.state.uid = data.uid;
     window.state.name = data.name;
@@ -265,6 +273,7 @@ async function verifyPlayer() {
     ui.showPlayerCard(true);
     ui.updateSummary(window.state);
   } catch (err) {
+    // Only show generic error if not a needsApiKey case (handled above)
     ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
   } finally {
     ui.setVerifyBtn(false);
