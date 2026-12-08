@@ -216,19 +216,22 @@ window.LootUI = {
       unban: document.getElementById('tabUnban')
     };
 
-    // First, strip ALL active/inactive classes from ALL tab buttons
+    // First, strip ALL background and text classes from ALL tab buttons
+    // This ensures only ONE tab has blue active styling at a time
     Object.entries(tabMap).forEach(([key, btn]) => {
       if (!btn) return;
+      // Remove ALL possible active/blue/inactive classes
       btn.classList.remove('active');
       btn.classList.remove('bg-[#93c5fd]');
-      btn.classList.remove('text-[#1e293b]');
       btn.classList.remove('bg-sky-300');
       btn.classList.remove('bg-blue-300');
-      // Apply default/inactive styling to non-active tabs
-      const isKeyTab = key === tab;
-      if (!isKeyTab) {
-        btn.classList.add('text-[#D6C7B2]');
-      }
+      btn.classList.remove('bg-[#8FC9E8]');
+      btn.classList.remove('text-[#1e293b]');
+      btn.classList.remove('text-[#1F150E]');
+      btn.classList.remove('text-[#D6C7B2]');
+      // Remove any inline style background overrides
+      btn.style.backgroundColor = '';
+      btn.style.color = '';
     });
 
     // Now apply active styling ONLY to the clicked tab
@@ -238,6 +241,11 @@ window.LootUI = {
       btn.classList.toggle('active', isActive);
       btn.classList.toggle('bg-[#93c5fd]', isActive);
       btn.classList.toggle('text-[#1e293b]', isActive);
+      // Apply style only to the active tab (via !important or inline style)
+      if (isActive) {
+        btn.style.backgroundColor = '#93c5fd';
+        btn.style.color = '#1e293b';
+      }
     });
 
     const sectionTopup = document.getElementById('sectionTopup');
