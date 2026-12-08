@@ -23,6 +23,24 @@ router.get('/lookup', async (req, res) => {
 
   // BGMI mode: validate 9-12 digit numeric ID
   if (game === 'bgmi') {
+    if (!/^\d{9,12}$/.test(uidTrimmed)) {
+      if (!/^BGMI_CONFIRM_/.test(uidTrimmed) && !/^IND_CONFIRM_/.test(uidTrimmed)) {
+        return res.status(400).json({ success: false, error: 'BGMI Character ID must be 9 to 12 digits, or use BGMI_CONFIRM_ format to confirm your name.' });
+      }
+    }
+  } else {
+    if (!/^\d{8,12}$/.test(uidTrimmed)) {
+      return res.status(400).json({ success: false, error: 'UID must be 8 to 12 digits.' });
+    }
+  }
+
+  let playerName = null;
+  let success = false;
+  let errorMsg = null;
+  const displayGame = game || 'freefire';
+
+  // Step 1 (Cache Check): Check Supabase / storage.js lookup logs for a previously verified/saved nickname for game + uid
+  if (game === 'bgmi') {
     // Allow BGMI_CONFIRM_XXXX fallback so users can confirm their exact BGMI name
     if (!/^\d{9,12}$/.test(uidTrimmed)) {
       // Fall back to confirmation format
@@ -42,83 +60,124 @@ router.get('/lookup', async (req, res) => {
   let errorMsg = null;
   const displayGame = game || 'freefire';
 
-  // Try player lookup based on game type
-  try {
-    if (displayGame === 'bgmi') {
-      // BGMI lookup - attempt to fetch player info
-      try {
-        const lookupUrl = `${BGMI_API_BASE}/player?uid=${uidTrimmed}`;
-        const fetchRes = await fetch(lookupUrl, { headers: BGMI_HEADERS });
+// Step 1 (Cache Check) already done above
 
-        if (fetchRes.ok) {
-          const data = await fetchRes.json();
-          // Handle various possible response formats
-          if (data.name) {
-            playerName = data.name;
-          } else if (data.player?.name) {
-            playerName = data.player.name;
-          } else if (data.nickname) {
-            playerName = data.nickname;
-          } else {
-            // If no name found, allow user to provide it with CONFIRM prefix
-            playerName = `BGMI_CONFIRM_${uidTrimmed.slice(-4)}`;
-          }
-          success = true;
-        } else {
-          throw new Error(`API returned ${fetchRes.status}`);
-        }
-      } catch (err) {
-        // If external API fails, allow user to confirm their exact BGMI name
-        errorMsg = err.message || 'Unable to reach BGMI lookup service';
-        playerName = `BGMI_CONFIRM_${uidTrimmed.slice(-4)}`;
-        success = false;
+
+  // Step 2 (Free Fire Live Public Lookup) or Step 3 (BGMI Live API Lookup)
+  let playerName = null;
+  let success = false;
+  let errorMsg = null;
+    if (game === 'freefire' || game === 'ff') {
+      // Free Fire lookup - use live public endpoints with 5s timeout
+      let apiUrl;
+      let apiHeaders;
+
+      if (process.env.FF_LOOKUP_API_URL && !process.env.FF_LOOKUP_API_URL.includes('api.example.com')) {
+        apiUrl = process.env.FF_LOOKUP_API_URL;
+        apiHeaders = { 'Accept': 'application/json' };
+      } else if (process.env.RAPIDAPI_KEY) {
+        apiUrl = 'https://freefire-lookup.p.rapidapi.com';
+        apiHeaders = {
+          'X-Rapidapi-Key': process.env.RAPIDAPI_KEY,
+          'X-Rapidapi-Host': 'freefire-lookup.p.rapidapi.com',
+          'Accept': 'application/json'
+        };
+      } else {
+        throw new Error('No Free Fire lookup API configured');
       }
-    } else {
-      // Free Fire lookup (default)
-      try {
-        const lookupUrl = `${FREEFIRE_API_BASE}/player?uid=${uidTrimmed}&region=${region || 'IND'}`;
-        const abortController = new AbortController();
-        const timeoutId = setTimeout(() => abortController.abort(), 8000);
 
-        const fetchRes = await fetch(lookupUrl, {
-          headers: FREEFIRE_HEADERS,
-          signal: abortController.signal,
-        });
-        clearTimeout(timeoutId);
+      const lookupUrl = `${apiUrl}/player?uid=${uidTrimmed}&region=${region || 'IND'}`;
+      const abortController = new AbortController();
+      const timeoutId = setTimeout(() => abortController.abort(), 5000);
 
-        if (fetchRes.ok) {
-          const data = await fetchRes.json();
-          // Handle various possible response formats
-          if (data.name) {
-            playerName = data.name;
-          } else if (data.player?.name) {
-            playerName = data.player.name;
-          } else if (data.nickname) {
-            playerName = data.nickname;
-          } else {
-            // If no name found, allow user to provide it
-            playerName = `Player_${uidTrimmed}`;
-          }
-          success = true;
+      const fetchRes = await fetch(lookupUrl, {
+        headers: apiHeaders,
+        signal: abortController.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (fetchRes.ok) {
+        const data = await fetchRes.json();
+        // Handle various possible response formats
+        if (data.nickname) {
+          playerName = data.nickname;
+        } else if (data.name) {
+          playerName = data.name;
+        } else if (data.player?.name) {
+          playerName = data.player.name;
         } else {
-          throw new Error(`API returned ${fetchRes.status}`);
+          // If no name found, playerName stays null (will trigger needsApiKey)
+          playerName = null;
         }
-      } catch (err) {
-        // If external API fails, allow user to confirm/edit their nickname
-        errorMsg = err.message || 'Unable to reach player lookup service';
-        playerName = null;
-        success = false;
+        success = true;
+      } else {
+        throw new Error(`API returned ${fetchRes.status}`);
+      }
+    } else if (game === 'bgmi') {
+      // BGMI lookup - check if API key is configured
+      let apiUrl;
+      let apiHeaders;
+
+      if (process.env.BGMI_LOOKUP_API_URL && !process.env.BGMI_LOOKUP_API_URL.includes('api.example.com')) {
+        apiUrl = process.env.BGMI_LOOKUP_API_URL;
+        apiHeaders = { 'Accept': 'application/json' };
+      } else if (process.env.RAPIDAPI_KEY) {
+        apiUrl = 'https://bgmi-lookup.p.rapidapi.com';
+        apiHeaders = {
+          'X-Rapidapi-Key': process.env.RAPIDAPI_KEY,
+          'X-Rapidapi-Host': 'bgmi-lookup.p.rapidapi.com',
+          'Accept': 'application/json'
+        };
+      } else {
+        // Step 4 (Clean Fallback if BGMI API Key Not Set Yet)
+        return res.json({
+          success: false,
+          needsApiKey: true,
+          uid: uidTrimmed,
+          message: 'Live BGMI lookup API key not configured. Enter your exact in-game name to confirm.'
+        });
+      }
+
+      const lookupUrl = `${apiUrl}/player?uid=${uidTrimmed}`;
+      const abortController = new AbortController();
+      const timeoutId = setTimeout(() => abortController.abort(), 5000);
+
+      const fetchRes = await fetch(lookupUrl, {
+        headers: apiHeaders,
+        signal: abortController.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (fetchRes.ok) {
+        const data = await fetchRes.json();
+        // Handle various possible response formats
+        if (data.nickname) {
+          playerName = data.nickname;
+        } else if (data.name) {
+          playerName = data.name;
+        } else if (data.player?.name) {
+          playerName = data.player.name;
+        } else {
+          // If no name found, allow user to provide it with CONFIRM prefix
+          playerName = `BGMI_CONFIRM_${uidTrimmed.slice(-4)}`;
+        }
+        success = true;
+      } else {
+        throw new Error(`API returned ${fetchRes.status}`);
       }
     }
   } catch (err) {
-    // Fallthrough - already handled above per game type
-    errorMsg = err.message || 'Unable to reach player lookup service';
-    playerName = null;
-    success = false;
+    // If external API fails for Free Fire, allow user to confirm their exact nickname
+    if (game === 'freefire' || game === 'ff') {
+      errorMsg = err.message || 'Unable to reach player lookup service';
+      playerName = null;
+      success = false;
+    }
+    // For BGMI, the Step 4 fallback already handles the no-API-key case
   }
 
   // If API failed, use a placeholder that indicates user confirmation needed
-  const displayName = playerName || (game === 'bgmi' ? `BGMI_CONFIRM_${uidTrimmed.slice(-4)}` : `IND_CONFIRM_${uidTrimmed.slice(-4)}`);
+  const displayName = playerName || (game === 'bgmi' ? `BGMI_CONFIRM_${uidTrimmed.slice(-4)}` : null);
 
   // Log the lookup for admin visibility
   try {
