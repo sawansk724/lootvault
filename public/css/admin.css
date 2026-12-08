@@ -1,5 +1,75 @@
+/* Login Screen Styles */
+#loginScreen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#loginScreen .login-container {
+  background: var(--obsidian-card);
+  border: 1px solid var(--obsidian-border);
+  border-radius: 16px;
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  position: relative;
+}
+
+#loginScreen .login-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--champagne-gold), var(--champagne-dark));
+  opacity: 0.6;
+}
+
+#loginScreen .login-title {
+  text-align: center;
+  margin-bottom: 24px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--champagne-gold);
+  letter-spacing: 0.5px;
+}
+
+#loginScreen .login-container p {
+  text-align: center;
+  margin-bottom: 24px;
+  color: var(--muted-text);
+  font-size: 14px;
+}
+
+#loginScreen .login-container p a {
+  color: var(--champagne-gold);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+#loginScreen .login-container p a:hover {
+  color: var(--champagne-light);
+}
+
+#loginScreen .loginError {
+  background: rgba(243, 139, 168, 0.1);
+  border: 1px solid var(--error-red);
+  color: var(--error-red);
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  display: none;
+}
+/* Critical CSS only */
+/* Critical CSS */
 /* ========================================
-   LootVault Admin — Coffee Brown & Cream
+   LootVault Admin Panel — Luxury Dark-Gold & Obsidian
    ======================================== */
 
 :root {
