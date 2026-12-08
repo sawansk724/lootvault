@@ -230,7 +230,15 @@ function handleUidInputChange() {
     ui.showPlayerCard(true);
     ui.updateSummary(window.state);
   }).catch((err) => {
-    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Enter your exact in-game nickname below to confirm:'); }
+    // Handle needsApiKey case - show nickname confirmation
+    if (err?.data?.needsApiKey) { showNicknameConfirmation(err.data); }
+    else if (err?.data?.uid) { 
+      // Show uid error with nickname confirmation inline
+      const game = determineGame();
+      ui.showUidError(true, err.data?.error || 'Enter your exact in-game nickname below to confirm:', err.data.uid, game, err.data?.region || 'IND'); 
+    } else {
+      ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
+    }
   }).finally(() => {
     ui.setVerifyBtn(false);
   });
