@@ -216,6 +216,22 @@ window.LootUI = {
       unban: document.getElementById('tabUnban')
     };
 
+    // First, strip ALL active/inactive classes from ALL tab buttons
+    Object.entries(tabMap).forEach(([key, btn]) => {
+      if (!btn) return;
+      btn.classList.remove('active');
+      btn.classList.remove('bg-[#93c5fd]');
+      btn.classList.remove('text-[#1e293b]');
+      btn.classList.remove('bg-sky-300');
+      btn.classList.remove('bg-blue-300');
+      // Apply default/inactive styling to non-active tabs
+      const isKeyTab = key === tab;
+      if (!isKeyTab) {
+        btn.classList.add('text-[#D6C7B2]');
+      }
+    });
+
+    // Now apply active styling ONLY to the clicked tab
     Object.entries(tabMap).forEach(([key, btn]) => {
       if (!btn) return;
       const isActive = key === tab;
