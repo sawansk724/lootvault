@@ -208,37 +208,28 @@ function handleUidInputChange() {
 
   // Call the API
   api.verifyPlayer(uid, region).then((data) => {
+    if (!data.success) {
+      ui.showUidError(true, data.message || 'Player not found via live lookup.');
+      ui.setVerifyBtn(false);
+      return;
+    }
+
     window.state.verified = true;
     window.state.uid = data.uid || uid;
     window.state.name = data.name || '';
     window.state.region = data.region || region;
 
-    // Handle needsApiKey response
-    if (data.needsApiKey) {
-      showNicknameConfirmation(data);
-      ui.setVerifyBtn(false);
-      return;
-    }
-
     const nameEl = document.getElementById('playerNameDisplay');
     const uidEl = document.getElementById('playerUidDisplay');
     const regEl = document.getElementById('playerRegionDisplay');
-    if (nameEl) nameEl.textContent = data.name;
+    if (nameEl) nameEl.textContent = data.name || '';
     if (uidEl) uidEl.textContent = data.uid || uid;
-    if (regEl) regEl.textContent = data.region;
+    if (regEl) regEl.textContent = data.region || region;
 
     ui.showPlayerCard(true);
     ui.updateSummary(window.state);
   }).catch((err) => {
-    // Handle needsApiKey case - show nickname confirmation
-    if (err?.data?.needsApiKey) { showNicknameConfirmation(err.data); }
-    else if (err?.data?.uid) { 
-      // Show uid error with nickname confirmation inline
-      const game = determineGame();
-      ui.showUidError(true, err.data?.error || 'Enter your exact in-game nickname below to confirm:', err.data.uid, game, err.data?.region || 'IND'); 
-    } else {
-      ui.showUidError(true, err.data?.error || 'Unable to verify UID. Please try again.');
-    }
+    ui.showUidError(true, err?.data?.message || err.message || 'Lookup failed. Please try again.');
   }).finally(() => {
     ui.setVerifyBtn(false);
   });
@@ -259,184 +250,34 @@ async function verifyPlayer() {
   try {
     const data = await api.verifyPlayer(uid, region);
 
-    // Handle needsApiKey response - show nickname confirmation instead of error
-    if (data.needsApiKey) {
-      showNicknameConfirmation({ uid: data.uid, region: data.region, game: determineGame() });
-      window.state.verified = false;
+    if (!data.success) {
+      ui.showUidError(true, data.message || 'Player not found via live lookup.');
+      ui.setVerifyBtn(false);
       return;
     }
 
     window.state.verified = true;
-    window.state.uid = data.uid;
-    window.state.name = data.name;
-    window.state.region = data.region;
+    window.state.uid = data.uid || uid;
+    window.state.name = data.name || '';
+    window.state.region = data.region || region;
 
     const nameEl = document.getElementById('playerNameDisplay');
     const uidEl = document.getElementById('playerUidDisplay');
     const regEl = document.getElementById('playerRegionDisplay');
-    if (nameEl) nameEl.textContent = data.name;
-    if (uidEl) uidEl.textContent = data.uid;
-    if (regEl) regEl.textContent = data.region;
+    if (nameEl) nameEl.textContent = data.name || '';
+    if (uidEl) uidEl.textContent = data.uid || uid;
+    if (regEl) regEl.textContent = data.region || region;
 
     ui.showPlayerCard(true);
     ui.updateSummary(window.state);
   } catch (err) {
-    // Only show generic error if not a needsApiKey case (handled above)
-    if (err?.data?.needsApiKey || err?.data?.uid) { showNicknameConfirmation(err.data); } else { ui.showUidError(true, err.data?.error || err.data?.message || 'Enter your exact in-game nickname below to confirm:'); }
+    ui.showUidError(true, err?.data?.message || err.message || 'Lookup failed. Please try again.');
   } finally {
     ui.setVerifyBtn(false);
   }
 }
 
-function determineGame() {
-  // Check if BGMI tab is active
-  const tabBGMI = document.getElementById('tabBGMI');
-  const tabTopup = document.getElementById('tabTopup');
-  
-  // Check active tab from the UI
-  const activeTab = document.querySelector('.tab-button.active') || 
-                    document.querySelector('[data-tab="bgmi"].active') ||
-                    document.querySelector('[data-tab="topup"].active');
-  
-  if (activeTab && activeTab.dataset.tab === 'bgmi') {
-    return 'bgmi';
-  }
-  // Default to free fire for topup/ff tab
-  return 'freefire';
-}
 
-function showNicknameConfirmation(data) {
-  // Remove any existing confirmation box
-  const existing = document.getElementById('nicknameConfirmBox');
-  if (existing) existing.remove();
-
-  // Determine game from active tab
-  const game = determineGame();
-
-  // Create confirmation container
-  const container = document.createElement('div');
-  container.id = 'nicknameConfirmBox';
-  container.style.position = 'relative';
-  container.style.marginTop = '8px';
-  container.style.padding = '8px';
-  container.style.background = '#f0f9ff';
-  container.style.border = '1px solid #3b82f6';
-  container.style.borderRadius = '4px';
-  container.style.maxWidth = '300px';
-
-  // Display current nickname info
-  const uid = data.uid || '';
-  const currentMsg = document.createElement('div');
-  currentMsg.style.fontSize = '12px';
-  currentMsg.style.color = '#64748b';
-  currentMsg.style.marginBottom = '4px';
-  currentMsg.innerText = `UID: ${uid} - Enter exact in-game nickname:`;
-
-  // Input field for nickname with placeholder
-  const nicknameInput = document.createElement('input');
-  nicknameInput.type = 'text';
-  nicknameInput.style.width = '100%';
-  nicknameInput.style.padding = '6px';
-  nicknameInput.style.fontSize = '14px';
-  nicknameInput.style.border = '1px solid #9ca3af';
-  nicknameInput.style.borderRadius = '4px';
-  nicknameInput.placeholder = 'Enter exact in-game nickname';
-  // Pre-fill if we have a cached nickname, but allow editing
-  nicknameInput.value = data.name || '';
-  nicknameInput.focus();
-
-  // Save button - Confirm & Save
-  const saveBtn = document.createElement('button');
-  saveBtn.innerText = 'Confirm & Save';
-  saveBtn.style.marginTop = '6px';
-  saveBtn.style.padding = '6px 12px';
-  saveBtn.style.fontSize = '13px';
-  saveBtn.style.background = '#1d4ed8';
-  saveBtn.style.color = 'white';
-  saveBtn.style.border = 'none';
-  saveBtn.style.borderRadius = '4px';
-  saveBtn.style.cursor = 'pointer';
-
-  saveBtn.addEventListener('click', async () => {
-    const nickname = nicknameInput.value.trim();
-    if (!nickname) {
-      alert('Please enter a nickname.');
-      return;
-    }
-
-    // Save the confirmed nickname via POST /api/uid-lookup/confirm
-    try {
-      const res = await fetch('/api/uid-lookup/confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          game,
-          uid: data.uid,
-          nickname
-        })
-      });
-      const result = await res.json();
-      
-      if (res.ok && result.success) {
-        // Update state with verified nickname
-        window.state.name = nickname;
-        window.state.verified = true;
-        window.state.uid = data.uid;
-        window.state.region = data.region;
-        
-        // Update Order Summary
-        ui.updateSummary(window.state);
-        
-        // Enable Proceed to Pay button
-        if (refs.proceedBtn) {
-          refs.proceedBtn.disabled = false;
-          refs.proceedBtn.style.opacity = '1';
-          refs.proceedBtn.style.cursor = 'pointer';
-        }
-        
-        // Show player card
-        ui.showPlayerCard(true);
-        
-        // Remove the confirmation box
-        if (container.parentNode) {
-          container.parentNode.removeChild(container);
-        }
-      } else {
-        alert(result.message || 'Failed to save nickname.');
-      }
-    } catch (err) {
-      alert('Failed to save nickname. Please try again.');
-    }
-  });
-
-  // Cancel button
-  const cancelBtn = document.createElement('button');
-  cancelBtn.innerText = 'Cancel';
-  cancelBtn.style.marginLeft = '8px';
-  cancelBtn.style.padding = '6px 12px';
-  cancelBtn.style.fontSize = '13px';
-  cancelBtn.style.background = 'transparent';
-  cancelBtn.style.color = '#64748b';
-  cancelBtn.style.border = '1px solid #64748b';
-  cancelBtn.style.borderRadius = '4px';
-  cancelBtn.style.background = 'none';
-  cancelBtn.style.cursor = 'pointer';
-
-  cancelBtn.addEventListener('click', () => {
-    if (container.parentNode) {
-      container.parentNode.removeChild(container);
-    }
-  });
-
-  container.appendChild(currentMsg);
-  container.appendChild(nicknameInput);
-  container.appendChild(saveBtn);
-  container.appendChild(cancelBtn);
-
-  // Insert after the verify button or player card
-  const target = refs.verifyBtn?.parentNode || document.body;
-  target.appendChild(container);
-}
 
 function resetPlayer() {
   window.state.verified = false;
@@ -557,4 +398,5 @@ init();
       });
     };
   }
+
 })();

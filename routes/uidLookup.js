@@ -112,10 +112,10 @@ router.post('/uid-lookup', async (req, res) => {
     }
 
     return res.json({
-      success: true, needsApiKey: true, needsNicknameConfirm: true,
+      success: false,
       uid: rawUid,
       region,
-      message: 'Enter your exact in-game nickname to confirm and save.'
+      message: 'Player not found via live lookup.'
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lookup service error' });

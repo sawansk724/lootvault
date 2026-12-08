@@ -151,113 +151,11 @@ window.LootUI = {
     });
   },
 
-  showUidError(show, message = '', uid = '', game = 'freefire', region = 'IND') {
+  showUidError(show, message = '') {
     const errEl = document.getElementById('uidError');
-    const verifyCard = document.getElementById('playerCard');
     if (!errEl) return;
-    
-    // Remove any existing confirmation box inside the card
-    const existingBox = document.getElementById('nicknameConfirmBox');
-    if (existingBox) existingBox.remove();
-    
-    // Store data on the error element for later use
-    errEl.dataset.uid = uid;
-    errEl.dataset.game = game;
-    errEl.dataset.region = region;
-    
-    if (show) {
-      // Render inline confirmation box below the error message
-      const container = document.createElement('div');
-      container.id = 'nicknameConfirmBox';
-      container.style.marginTop = '8px';
-      container.style.padding = '8px';
-      container.style.background = '#f0f9ff';
-      container.style.border = '1px solid #3b82f6';
-      container.style.borderRadius = '4px';
-      container.style.maxWidth = '280px';
-      container.style.fontSize = '13px';
-      
-      // Message text
-      const msgDiv = document.createElement('div');
-      msgDiv.style.fontSize = '12px';
-      msgDiv.style.color = '#64748b';
-      msgDiv.style.marginBottom = '4px';
-      msgDiv.innerText = message;
-      container.appendChild(msgDiv);
-      
-      // Input field
-      const nicknameInput = document.createElement('input');
-      nicknameInput.type = 'text';
-      nicknameInput.style.width = '100%';
-      nicknameInput.style.padding = '6px';
-      nicknameInput.style.fontSize = '14px';
-      nicknameInput.style.border = '1px solid #9ca3af';
-      nicknameInput.style.borderRadius = '4px';
-      nicknameInput.placeholder = 'Enter exact in-game nickname';
-      nicknameInput.focus();
-      container.appendChild(nicknameInput);
-      
-      // Confirm & Save button
-      const saveBtn = document.createElement('button');
-      saveBtn.innerText = 'Confirm & Save';
-      saveBtn.style.marginTop = '6px';
-      saveBtn.style.padding = '6px 12px';
-      saveBtn.style.fontSize = '13px';
-      saveBtn.style.background = '#1d4ed8';
-      saveBtn.style.color = 'white';
-      saveBtn.style.border = 'none';
-      saveBtn.style.borderRadius = '4px';
-      saveBtn.style.cursor = 'pointer';
-      
-      saveBtn.addEventListener('click', async () => {
-        const nickname = nicknameInput.value.trim();
-        if (!nickname) {
-          alert('Please enter a nickname.');
-          return;
-        }
-        
-        // Send POST /api/uid-lookup/confirm
-        try {
-          const res = await fetch('/api/uid-lookup/confirm', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              uid: errEl.dataset.uid || '',
-              nickname,
-              game: errEl.dataset.game || 'freefire',
-              region: errEl.dataset.region || 'IND'
-            })
-          });
-          const result = await res.json();
-          
-          if (res.ok && result.success) {
-            // Replace box with verified badge
-            container.innerHTML = `<span class="text-green-600 font-bold">✓ Verified: ${nickname}</span>`;
-            
-            // Update Order Summary
-            const uidEl = document.getElementById('summaryUid');
-            const nameEl = document.getElementById('summaryName');
-            if (uidEl) uidEl.textContent = errEl.dataset.uid || '';
-            if (nameEl) nameEl.textContent = nickname;
-            
-            // Show verified player card
-            if (verifyCard) verifyCard.classList.remove('hidden');
-          } else {
-            alert(result.message || 'Failed to verify nickname.');
-          }
-        } catch (err) {
-          alert('Failed to verify nickname. Please try again.');
-        }
-      });
-      
-      container.appendChild(saveBtn);
-      
-      // Insert after the error element
-      errEl.parentNode.insertBefore(container, errEl.nextSibling);
-    } else {
-      errEl.textContent = message;
-      errEl.classList.toggle('hidden', !show);
-    }
+    errEl.textContent = message;
+    errEl.classList.toggle('hidden', !show);
   },
 
   setVerifyBtn(loading) {
