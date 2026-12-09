@@ -1,167 +1,330 @@
 ﻿const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
-const storage = require('../storage');
 
-const manualCache = new Map();
+// Aapki Real Garena Guest Account Credentials (IND Region — FF & FF MAX dono ke liye)
+const GUEST_UID = '8545483010';
+const GUEST_PASSWORD = '5C2B5B9C51A37B3653786D27BE10579B6DA324BD91F639786F27E12E2D274602';
 
-async function findCachedNickname(game, uid) {
-  const key = `${game}:${uid}`;
-  if (manualCache.has(key)) return manualCache.get(key);
-  try {
-    if (typeof storage.getLookupLogs === 'function') {
-      const logs = await storage.getLookupLogs();
-      if (Array.isArray(logs)) {
-        const hit = logs.find(
-          (l) => String(l.uid) === String(uid) && (!l.game || l.game === game) && (l.nickname || l.name)
-        );
-        if (hit) {
-          const nick = hit.nickname || hit.name;
-          manualCache.set(key, nick);
-          return nick;
-        }
-      }
+// Garena Official MSDK & Game Server Config
+const APP_ID = '100067';
+const APP_KEY = '32874819518641608951548651895412';
+const TOKEN_URL = 'https://100067.connect.garena.com/oauth/guest/token/grant';
+const MAJOR_LOGIN_URL = 'https://loginbp.ggblueshark.com/MajorLogin';
+
+// Garena Standard AES-128-CBC Static Key & IV
+const GARENA_AES_KEY = Buffer.from([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56]);
+const GARENA_AES_IV = Buffer.from([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37]);
+
+// In-memory JWT token cache (5 minutes)
+let cachedJwt = null;
+let jwtExpiry = 0;
+
+// Helper: Extract nickname cleanly from any JSON structure (for BGMI)
+function extractNickname(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+
+  const priorityKeys = ['nickname', 'nickName', 'nick_name', 'username', 'userName', 'name', 'player_name', 'playerName'];
+  for (const key of priorityKeys) {
+    if (typeof obj[key] === 'string' && obj[key].trim().length > 0) {
+      return obj[key].trim();
     }
-  } catch (_) {}
-  // Also check Supabase uid_cache table
-  try {
-    if (storage.supabase && typeof storage.supabase.from === 'function') {
-      const { data } = await storage.supabase
-        .from('uid_cache')
-        .select('nickname')
-        .eq('uid', String(uid))
-        .eq('game', game)
-        .maybeSingle();
-      if (data && data.nickname) {
-        manualCache.set(key, data.nickname);
-        return data.nickname;
-      }
+  }
+
+  for (const val of Object.values(obj)) {
+    if (val && typeof val === 'object') {
+      const found = extractNickname(val);
+      if (found) return found;
     }
-  } catch (_) {}
+  }
   return null;
 }
 
-async function saveCachedNickname(game, uid, nickname, region = 'IND') {
-  const key = `${game}:${uid}`;
-  manualCache.set(key, nickname);
-  try {
-    if (typeof storage.createLookupLog === 'function') {
-      await storage.createLookupLog({
-        game,
-        uid: String(uid),
-        nickname,
-        name: nickname,
-        region,
-        verified: true,
-        timestamp: new Date().toISOString()
-      });
-    }
-  } catch (_) {}
-verify: true,
-    timestamp: new Date().toISOString()
+// Step 1: Guest UID + Password se Garena OAuth Access Token lena
+async function getGarenaAccessToken() {
+  const payloadStr =
+    `uid=${GUEST_UID}&password=${GUEST_PASSWORD}&response_type=token` +
+    `&client_type=2&client_secret=${APP_KEY}&client_id=${APP_ID}`;
+
+  const signature = crypto
+    .createHmac('sha256', APP_KEY)
+    .update(payloadStr)
+    .digest('hex');
+
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: {
+      'User-Agent': 'GarenaMSDK/4.0.19P8(ASUS_Z01QD ;Android 9;en;US;)',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Signature ${signature}`
+    },
+    body: payloadStr
   });
-    }
-  } catch (_) {}
-  // Cache in Supabase uid_cache table if available
-  try {
-    if (storage.supabase && typeof storage.supabase.from === 'function') {
-      await storage.supabase.from('uid_cache').upsert({ uid: String(uid), game, nickname, region, verified: true, updated_at: new Date().toISOString() }, { onConflict: ['uid', 'game'] });
-    }
-  } catch (_) {}
-}
+
+  return await res.json();
 }
 
-async function fetchWithTimeout(url, options = {}, ms = 5000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
+// Step 2: Access Token se Game Server JWT Token lena
+async function getGameJwt() {
+  const now = Date.now();
+  if (cachedJwt && now < jwtExpiry) {
+    return { token: cachedJwt };
+  }
+
+  const tokenData = await getGarenaAccessToken();
+  const accessToken = tokenData?.access_token;
+  const openId = tokenData?.open_id;
+
+  if (!accessToken) {
+    return { error: 'OAuth token failed', detail: tokenData };
+  }
+
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+    const loginBody = new URLSearchParams({
+      access_token: accessToken,
+      open_id: openId || '',
+      platform: '4',
+      region: 'IND'
+    }).toString();
+
+    const res = await fetch(MAJOR_LOGIN_URL, {
+      method: 'POST',
+      headers: {
+        'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 9; ASUS_Z01QD Build/PI)',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: loginBody
+    });
+
+    const text = await res.text();
+    try {
+      const j = JSON.parse(text);
+      const jwt = j.token || j.jwt || j.access_token;
+      if (jwt) {
+        cachedJwt = jwt;
+        jwtExpiry = now + 5 * 60 * 1000;
+        return { token: jwt };
+      }
+    } catch (_) {
+      // Binary/protobuf response fallback
+    }
+
+    cachedJwt = accessToken;
+    jwtExpiry = now + 5 * 60 * 1000;
+    return { token: accessToken };
+  } catch (err) {
+    return { error: 'MajorLogin error', detail: err.message };
   }
 }
 
-router.post('/uid-lookup', async (req, res) => {
+// Protobuf Varint Encoder for UID
+function encodeVarint(numStr) {
+  let n = BigInt(numStr);
+  const bytes = [];
+  while (true) {
+    const toWrite = Number(n & 0x7Fn);
+    n >>= 7n;
+    if (n > 0n) {
+      bytes.push(toWrite | 0x80);
+    } else {
+      bytes.push(toWrite);
+      break;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+// Protobuf Binary Parser to extract Player Nickname
+function extractNicknameFromProto(buf) {
+  let i = 0;
+  const n = buf.length;
+  const candidates = [];
+
+  while (i < n) {
+    if (i + 2 >= n) break;
+    const tag = buf[i];
+    const wireType = tag & 0x07;
+    const fieldNum = tag >> 3;
+    i += 1;
+
+    if (wireType === 0) {
+      while (i < n && (buf[i] & 0x80)) i += 1;
+      i += 1;
+    } else if (wireType === 2) {
+      let length = 0;
+      let shift = 0;
+      while (i < n) {
+        const b = buf[i];
+        i += 1;
+        length |= (b & 0x7F) << shift;
+        if (!(b & 0x80)) break;
+        shift += 7;
+      }
+
+      if (length > 0 && length <= n - i) {
+        const chunk = buf.subarray(i, i + length);
+        const text = chunk.toString('utf8');
+        // Check if valid printable nickname (no control chars, no URLs)
+        const isPrintable = /^[^\x00-\x1F\x7F\uFFFD]+$/.test(text);
+        if (isPrintable && text.length >= 2 && text.length <= 24 && !text.startsWith('http')) {
+          candidates.push({ fieldNum, text });
+        } else {
+          const nested = extractNicknameFromProto(chunk);
+          if (nested) return nested;
+        }
+        i += length;
+      } else {
+        break;
+      }
+    } else if (wireType === 5) {
+      i += 4;
+    } else if (wireType === 1) {
+      i += 8;
+    } else {
+      break;
+    }
+  }
+
+  const field3 = candidates.find(c => c.fieldNum === 3);
+  if (field3) return field3.text;
+  return candidates.length > 0 ? candidates[0].text : null;
+}
+
+// Step 3: Lookup Free Fire / Free Fire MAX Player Name directly from Garena
+async function lookupFreeFire(uid, region = 'IND') {
   try {
-    const rawUid = String(req.body?.uid || '').trim();
-    const rawGame = String(req.body?.game || 'bgmi').toLowerCase();
-    const region = String(req.body?.region || 'IND').toUpperCase();
-    const game = rawGame.includes('ff') || rawGame.includes('free') ? 'freefire' : 'bgmi';
-
-    if (!/^\d{8,12}$/.test(rawUid)) {
-      return res.status(400).json({ success: false, message: 'Enter a valid 8–12 digit numeric UID.' });
+    const auth = await getGameJwt();
+    if (!auth.token) {
+      console.error('[FF Auth Failed]:', auth);
+      return {
+        success: false,
+        error: 'Game server authentication failed. Please try again.',
+        debug: auth
+      };
     }
 
-    const cached = await findCachedNickname(game, rawUid);
-    if (cached) {
-      return res.json({ success: true, verified: true, uid: rawUid, nickname: cached, name: cached, region, source: 'cache' });
-    }
+    const regionHosts = {
+      IND: 'https://client.ind.freefiremobile.com/GetPlayerPersonalShow',
+      BR: 'https://client.us.freefiremobile.com/GetPlayerPersonalShow',
+      US: 'https://client.us.freefiremobile.com/GetPlayerPersonalShow',
+      SG: 'https://clientbp.ggblueshark.com/GetPlayerPersonalShow'
+    };
+    const url = regionHosts[region] || regionHosts.IND;
 
-    if (game === 'freefire') {
-      const endpoints = [
-        process.env.FF_LOOKUP_API_URL ? `${process.env.FF_LOOKUP_API_URL}${rawUid}` : null,
-        `https://freefireapi.com.br/api/search_id?id=${rawUid}&region=${region}`
-      ].filter(Boolean);
+    // Build & Encrypt Protobuf Request Payload
+    const protoPayload = Buffer.concat([
+      Buffer.from([0x08]),
+      encodeVarint(uid),
+      Buffer.from([0x10, 0x01])
+    ]);
 
-      for (const url of endpoints) {
-        try {
-          const headers = process.env.RAPIDAPI_KEY ? { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY } : {};
-          const r = await fetchWithTimeout(url, { headers }, 4500);
-          if (r.ok) {
-            const data = await r.json();
-            const nick = data?.nickname || data?.name || data?.basicInfo?.nickname || data?.data?.nickname;
-            if (nick && typeof nick === 'string') {
-              await saveCachedNickname(game, rawUid, nick.trim(), region);
-              return res.json({ success: true, verified: true, uid: rawUid, nickname: nick.trim(), name: nick.trim(), region, source: 'live' });
-            }
-          }
-        } catch (_) {}
+    const cipher = crypto.createCipheriv('aes-128-cbc', GARENA_AES_KEY, GARENA_AES_IV);
+    const encryptedBody = Buffer.concat([cipher.update(protoPayload), cipher.final()]);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+
+    const res = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 9; ASUS_Z01QD Build/PI)',
+        'Authorization': `Bearer ${auth.token}`,
+        'X-Unity-Version': '2018.4.11f1',
+        'X-GA': 'v1 1',
+        'ReleaseVersion': 'OB48',
+        'Content-Type': 'application/octet-stream'
+      },
+      body: encryptedBody
+    });
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      const arrayBuf = await res.arrayBuffer();
+      const rawBuf = Buffer.from(arrayBuf);
+      const nickname = extractNicknameFromProto(rawBuf);
+
+      if (nickname) {
+        return {
+          success: true,
+          uid,
+          nickname,
+          region,
+          source: 'garena-official'
+        };
       }
     }
-
-    if (game === 'bgmi' && (process.env.BGMI_LOOKUP_API_URL || process.env.RAPIDAPI_KEY)) {
-      try {
-        const url = process.env.BGMI_LOOKUP_API_URL
-          ? `${process.env.BGMI_LOOKUP_API_URL}${rawUid}`
-          : `https://bgmi-player-info.p.rapidapi.com/player/${rawUid}`;
-        const headers = process.env.RAPIDAPI_KEY
-          ? { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': 'bgmi-player-info.p.rapidapi.com' }
-          : {};
-        const r = await fetchWithTimeout(url, { headers }, 4500);
-        if (r.ok) {
-          const data = await r.json();
-          const nick = data?.nickname || data?.name || data?.characterName || data?.data?.name;
-          if (nick && typeof nick === 'string') {
-            await saveCachedNickname(game, rawUid, nick.trim(), region);
-            return res.json({ success: true, verified: true, uid: rawUid, nickname: nick.trim(), name: nick.trim(), region, source: 'live' });
-          }
-        }
-      } catch (_) {}
-    }
-
-    return res.json({
-      success: false,
-      uid: rawUid,
-      region,
-      message: 'Player not found via live lookup.'
-    });
   } catch (err) {
-    return res.status(500).json({ success: false, message: 'Lookup service error' });
+    console.error('[FF Lookup Error]:', err.message);
   }
-});
 
-router.post('/uid-lookup/confirm', async (req, res) => {
-  const uid = String(req.body?.uid || '').trim();
-  const nickname = String(req.body?.nickname || req.body?.name || '').trim();
-  const rawGame = String(req.body?.game || 'bgmi').toLowerCase();
-  const region = String(req.body?.region || 'IND').toUpperCase();
-  const game = rawGame.includes('ff') || rawGame.includes('free') ? 'freefire' : 'bgmi';
+  return {
+    success: false,
+    error: 'Player ID not found. Please check your Free Fire UID and try again.'
+  };
+}
 
-  if (!uid || !nickname) {
-    return res.status(400).json({ success: false, message: 'UID and exact nickname are required.' });
+// Lookup BGMI Player Name (via NeferByte)
+async function lookupBgmi(uid) {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(`https://neferbyte.com/api/bgmi?uid=${encodeURIComponent(uid)}`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' }
+    });
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      const data = await res.json();
+      const nickname = extractNickname(data);
+      if (nickname) {
+        return {
+          success: true,
+          uid,
+          nickname,
+          region: 'IND',
+          source: 'neferbyte'
+        };
+      }
+    }
+  } catch (err) {
+    console.error('[BGMI Lookup Error]:', err.message);
   }
-  await saveCachedNickname(game, uid, nickname, region);
-  return res.json({ success: true, verified: true, uid, nickname, name: nickname, region });
-});
+
+  return {
+    success: false,
+    error: 'BGMI Character ID not found. Please check your ID and try again.'
+  };
+}
+
+// POST /api/uid-lookup & GET /api/uid-lookup
+async function handleLookup(req, res) {
+  const body = req.body || {};
+  const query = req.query || {};
+
+  const game = String(body.game || query.game || 'freefire').toLowerCase();
+  const uid = String(body.uid || body.playerId || query.uid || query.playerId || '').trim();
+  const region = String(body.region || query.region || 'IND').toUpperCase();
+
+  if (!uid || !/^\d{5,15}$/.test(uid)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter a valid numeric Player UID.'
+    });
+  }
+
+  if (game.includes('bgmi') || game.includes('pubg')) {
+    const result = await lookupBgmi(uid);
+    return res.status(result.success ? 200 : 404).json(result);
+  }
+
+  const result = await lookupFreeFire(uid, region);
+  return res.status(result.success ? 200 : 404).json(result);
+}
+
+router.post('/', handleLookup);
+router.get('/', handleLookup);
 
 module.exports = router;
-
